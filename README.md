@@ -1,6 +1,6 @@
 # La25 · Sabor casero
 
-Front en `apps/web` y API en `apps/api`. La API usa MongoDB y la galería usa Cloudinary bajo `la25_admin_gallery`.
+Front en `apps/web` y API en `apps/api`. La API usa MongoDB y la galería usa Cloudinary bajo `La25`.
 
 ## Render · API
 

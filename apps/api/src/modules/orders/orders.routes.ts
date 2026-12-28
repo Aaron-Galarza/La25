@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { OrdersController } from './orders.controller';
-import { protect, isAdmin } from '../../middlewares/auth.middleware';
+import { protect, isAdmin, isOwner } from '../../middlewares/auth.middleware';
 import { validateRequest } from '../../middlewares/validate.middleware';
 import { orderLimiter } from '../../middlewares/rateLimit.middleware';
 import { CreateOrderSchema, UpdateOrderStatusSchema, UpdateDeliveryCostSchema } from './orders.schema';
@@ -10,8 +10,8 @@ const router = Router();
 // Admin: listar órdenes
 router.get('/admin', protect, isAdmin, OrdersController.getAll);
 
-// Admin: estadísticas
-router.get('/admin/stats', protect, isAdmin, OrdersController.getStats);
+// Estadísticas reservadas al dueño.
+router.get('/admin/stats', protect, isOwner, OrdersController.getStats);
 
 // Admin: obtener orden específica
 router.get('/admin/:id', protect, isAdmin, OrdersController.getById);

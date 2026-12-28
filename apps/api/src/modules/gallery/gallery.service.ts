@@ -76,6 +76,25 @@ const ensureConfig = (): void => {
   configured = true;
 };
 
+const cloudinaryFailure = (error: unknown, action: string): AppError => {
+  const err = error as { http_code?: number; statusCode?: number; message?: string; error?: { message?: string } };
+  const code = err?.http_code ?? err?.statusCode;
+  const detail = err?.error?.message || err?.message || 'Error desconocido';
+  console.error(`[gallery] Cloudinary ${action} failed (${code ?? 'sin código'}): ${detail}`);
+
+  const authError = code === 401 || code === 403 || /unknown api_key|invalid (api|credentials)|unauthorized/i.test(detail);
+  if (authError) {
+    return new AppError(
+      'Cloudinary rechazó las credenciales. Verificá CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET en el servidor.',
+      502
+    );
+  }
+  if (!code) {
+    return new AppError('No se pudo conectar con Cloudinary. Intentá nuevamente en unos minutos.', 502);
+  }
+  return new AppError('Cloudinary no pudo completar la operación. Intentá nuevamente.', 502);
+};
+
 const friendlyName = (publicId: string): string => publicId.split('/').pop() || publicId;
 
 const scopedId = (raw: string): string => {
@@ -168,9 +187,13 @@ export const GalleryService = {
       result = await runUpload(file, base, caption);
     } catch (error) {
       if (!isDuplicateError(error)) {
-        throw new AppError('No se pudo subir la imagen', 500);
+        throw cloudinaryFailure(error, 'upload');
       }
-      result = await runUpload(file, `${base}_${Date.now().toString(36)}`, caption);
+      try {
+        result = await runUpload(file, `${base}_${Date.now().toString(36)}`, caption);
+      } catch (retryError) {
+        throw cloudinaryFailure(retryError, 'upload');
+      }
     }
 
     const dimensions = checkDimensions(result.width, result.height);
@@ -201,10 +224,15 @@ export const GalleryService = {
     const limit = Math.min(Math.max(options.limit || GALLERY_PAGE_SIZE, 1), GALLERY_MAX_PAGE_SIZE);
     const purpose = options.purpose || 'product';
 
-    const result = await cloudinary.api.resources({
-      type: 'upload', prefix: GALLERY_FOLDER + '/', max_results: limit,
-      next_cursor: options.cursor, direction: 'desc', context: true,
-    }) as { resources?: CloudinaryResource[]; next_cursor?: string };
+    let result: { resources?: CloudinaryResource[]; next_cursor?: string };
+    try {
+      result = await cloudinary.api.resources({
+        type: 'upload', prefix: GALLERY_FOLDER + '/', max_results: limit,
+        next_cursor: options.cursor, direction: 'desc', context: true,
+      }) as { resources?: CloudinaryResource[]; next_cursor?: string };
+    } catch (error) {
+      throw cloudinaryFailure(error, 'list');
+    }
 
     return {
       images: (result.resources || []).map((resource) => toGalleryImage(resource, purpose)),
@@ -215,7 +243,12 @@ export const GalleryService = {
   renameImage: async (imageId: string, newName: string): Promise<GalleryImage> => {
     ensureConfig();
     const id = scopedId(imageId);
-    const resource = await cloudinary.api.update(id, { context: { caption: newName } }) as CloudinaryResource;
+    let resource: CloudinaryResource;
+    try {
+      resource = await cloudinary.api.update(id, { context: { caption: newName } }) as CloudinaryResource;
+    } catch (error) {
+      throw cloudinaryFailure(error, 'rename');
+    }
     return toGalleryImage(resource);
   },
 
@@ -228,7 +261,12 @@ export const GalleryService = {
       ProductModel.exists({ image: references }), BannerModel.exists({ image: references }), ConfigModel.exists({ banner: references }),
     ]);
     if (product || banner || config) throw new AppError('La imagen está en uso. Quitala del producto o banner antes de borrarla.', 409);
-    const result = await cloudinary.uploader.destroy(safeId, { invalidate: true });
+    let result: { result: string };
+    try {
+      result = await cloudinary.uploader.destroy(safeId, { invalidate: true });
+    } catch (error) {
+      throw cloudinaryFailure(error, 'delete');
+    }
 
     if (result.result !== 'ok' && result.result !== 'not found') {
       throw new AppError('No se pudo eliminar la imagen', 500);

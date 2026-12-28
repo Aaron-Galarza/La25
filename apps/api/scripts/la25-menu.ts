@@ -95,16 +95,16 @@ export const banners = [
   {
     "title": "Hamburguesas",
     "description": "Todas incluyen cono de papas fritas de 250 g.",
-    "image": "https://res.cloudinary.com/dwqxdensk/image/upload/v1798460043/la25_admin_gallery/hamburguesas_1798460041632.jpg"
+    "image": "https://res.cloudinary.com/sybereux/image/upload/c_limit,w_1920/q_auto/v1/La25/hamburguesas.webp"
   },
   {
     "title": "Pizzas",
     "description": "Pedí miti-miti. Elegí tus favoritos.",
-    "image": "https://res.cloudinary.com/dwqxdensk/image/upload/v1798460045/la25_admin_gallery/pizzas_1798460044421.webp"
+    "image": "https://res.cloudinary.com/sybereux/image/upload/c_limit,w_1920/q_auto/v1/La25/pizzas.webp"
   },
   {
     "title": "Empanadas",
     "description": "De carne al estilo salteño, con salsita picante y limón.",
-    "image": "https://res.cloudinary.com/dwqxdensk/image/upload/v1798460046/la25_admin_gallery/empanadas_1798460045802.webp"
+    "image": "https://res.cloudinary.com/sybereux/image/upload/c_limit,w_1920/q_auto/v1/La25/empanadas.webp"
   }
 ] as const;

@@ -42,7 +42,7 @@ export const ALLOWED_ORIGINS = (() => {
 })();
 
 // Galería de La25
-export const GALLERY_FOLDER = 'la25_admin_gallery';
+export const GALLERY_FOLDER = process.env.CLOUDINARY_FOLDER?.trim() || 'La25';
 export const GALLERY_MAX_UPLOAD_MB = Number(process.env.GALLERY_MAX_SIZE_MB || 5);
 export const GALLERY_MIN_DIMENSION = Number(process.env.GALLERY_MIN_DIMENSION || 600);
 export const GALLERY_MAX_DIMENSION = Number(process.env.GALLERY_MAX_DIMENSION || 4000);
