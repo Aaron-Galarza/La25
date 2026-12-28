@@ -77,12 +77,20 @@ const ensureConfig = (): void => {
 };
 
 const cloudinaryFailure = (error: unknown, action: string): AppError => {
-  const err = error as { http_code?: number; statusCode?: number; message?: string; error?: { message?: string } };
-  const code = err?.http_code ?? err?.statusCode;
+  const err = error as {
+    http_code?: number;
+    statusCode?: number;
+    message?: string;
+    error?: { message?: string; http_code?: number; statusCode?: number };
+  };
+  const code = err?.http_code ?? err?.statusCode ?? err?.error?.http_code ?? err?.error?.statusCode;
   const detail = err?.error?.message || err?.message || 'Error desconocido';
   console.error(`[gallery] Cloudinary ${action} failed (${code ?? 'sin código'}): ${detail}`);
 
-  const authError = code === 401 || code === 403 || /unknown api_key|invalid (api|credentials)|unauthorized/i.test(detail);
+  const authError =
+    code === 401 ||
+    code === 403 ||
+    /unknown api_key|api_secret|mismatch|invalid (api|credentials|signature)|unauthorized|signature/i.test(detail);
   if (authError) {
     return new AppError(
       'Cloudinary rechazó las credenciales. Verificá CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET en el servidor.',
