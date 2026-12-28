@@ -6,6 +6,7 @@ interface HeroSlide {
   title: string;
   text: string;
   image: string;
+  imageFit?: 'cover' | 'contain';
   cta: string;
   ctaHref: string;
 }

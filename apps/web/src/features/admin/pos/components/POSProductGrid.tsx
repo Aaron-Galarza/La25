@@ -33,10 +33,11 @@ export function POSProductGrid({ onProductSelect }: POSProductGridProps) {
   }, []);
 
   const filtered = products.filter((p) => {
-    const catName = typeof p.category === 'object' ? (p.category as any).name : p.category;
+    const catName = typeof p.category === 'object' ? p.category?.name : p.category;
     const matchesCat = !selectedCategory || catName === selectedCategory;
     const matchesSearch = !searchQuery || (p.title || p.name).toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
+    const priceSet = !p.pizzaMitades || Boolean(p.pizzaMitades.regla);
+    return priceSet && matchesCat && matchesSearch;
   });
 
   if (loading) return <p className="text-center py-8 text-[#757575]">Cargando productos...</p>;

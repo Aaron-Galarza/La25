@@ -1,179 +1,75 @@
-import apiClient from './api';
+import type { AxiosResponse } from 'axios';
+import type {
+  Addon, AnalyticsSummary, Banner, Category, Coupon, DaySchedule, GalleryImage, GalleryPage, Ingredient,
+  OptionGroup, Order, Product, StoreConfig,
+} from '@/types';
+import api, { ApiResult } from './api';
 
 export type AdminRange = 'today' | 'yesterday' | 'week' | 'month' | 'custom' | 'all';
 
-// Deduplicación de requests en vuelo: evita llamadas HTTP duplicadas cuando
-// varios componentes montan a la vez y piden los mismos datos.
-let productsPromise: Promise<any> | null = null;
-let categoriesPromise: Promise<any> | null = null;
-let addonsPromise: Promise<any> | null = null;
+function unwrap<T>(request: Promise<AxiosResponse<ApiResult<T>>>): Promise<T> {
+  return request.then(({ data }) => data.data);
+}
 
-// ── Products ──────────────────────────────────────────────────────────────────
-export const fetchAdminProducts = () => {
-  if (!productsPromise) {
-    productsPromise = apiClient.get('/products/admin/all')
-      .then((r) => r.data.data)
-      .finally(() => { productsPromise = null; });
-  }
-  return productsPromise;
-};
+function resource<T>(prefix: string, listing = '/all') {
+  let pending: Promise<T[]> | undefined;
+  const entry = (id: string) => prefix + '/' + encodeURIComponent(id);
 
-export const createProduct = (payload: Record<string, any>) =>
-  apiClient.post('/products/admin', payload).then((r) => r.data.data);
+  return {
+    list() {
+      pending ??= unwrap(api.get<ApiResult<T[]>>(prefix + listing)).finally(() => { pending = undefined; });
+      return pending;
+    },
+    create: (payload: object) => unwrap(api.post<ApiResult<T>>(prefix, payload)),
+    update: (id: string, payload: object) => unwrap(api.put<ApiResult<T>>(entry(id), payload)),
+    toggle: (id: string) => unwrap(api.patch<ApiResult<T>>(entry(id) + '/toggle')),
+    remove: (id: string) => unwrap(api.delete<ApiResult<{ id: string }>>(entry(id))),
+  };
+}
 
-export const updateProduct = (id: string, payload: Record<string, any>) =>
-  apiClient.put(`/products/admin/${id}`, payload).then((r) => r.data.data);
+export const { list: fetchAdminProducts, create: createProduct, update: updateProduct, toggle: toggleProductActive, remove: deleteProduct } = resource<Product>('/products/admin');
+export const { list: fetchAdminCategories, create: createCategory, update: updateCategory, toggle: toggleCategoryActive, remove: deleteCategory } = resource<Category>('/categories/admin');
+export const { list: fetchAdminAddons, create: createAddon, update: updateAddon, toggle: toggleAddonActive, remove: deleteAddon } = resource<Addon>('/additionals/admin');
+export const { list: fetchAdminOptions, create: createOption, update: updateOption, toggle: toggleOptionActive, remove: deleteOption } = resource<Ingredient>('/options/admin');
+export const { list: fetchAdminOptionGroups, create: createOptionGroup, update: updateOptionGroup, toggle: toggleOptionGroupActive, remove: deleteOptionGroup } = resource<OptionGroup>('/option-groups/admin');
+export const { list: fetchAdminBanners, create: createBanner, update: updateBanner, toggle: toggleBannerActive, remove: deleteBanner } = resource<Banner>('/banners/admin');
+export const { list: fetchAdminCoupons, create: createCoupon, toggle: toggleCouponActive, remove: deleteCoupon } = resource<Coupon>('/coupons/admin', '');
 
-export const toggleProductActive = (id: string) =>
-  apiClient.patch(`/products/admin/${id}/toggle`).then((r) => r.data.data);
+function dateParams(range?: AdminRange, from?: string, to?: string) {
+  if (range === 'custom') return { from, to };
+  return range && range !== 'all' ? { range } : {};
+}
 
-export const deleteProduct = (id: string) =>
-  apiClient.delete(`/products/admin/${id}`).then((r) => r.data.data);
+const orderPath = (id: string) => '/orders/admin/' + encodeURIComponent(id);
+interface OrderList { orders: Order[]; total: number }
 
-// ── Categories ───────────────────────────────────────────────────────────────
-export const fetchAdminCategories = () => {
-  if (!categoriesPromise) {
-    categoriesPromise = apiClient.get('/categories/admin/all')
-      .then((r) => r.data.data)
-      .finally(() => { categoriesPromise = null; });
-  }
-  return categoriesPromise;
-};
+export const fetchAdminOrders = (status?: string, range?: AdminRange, from?: string, to?: string) =>
+  unwrap(api.get<ApiResult<OrderList>>('/orders/admin', { params: { status, ...dateParams(range, from, to) } })).then(({ orders }) => orders);
 
-export const createCategory = (payload: Record<string, any>) =>
-  apiClient.post('/categories/admin', payload).then((r) => r.data.data);
-
-export const updateCategory = (id: string, payload: Record<string, any>) =>
-  apiClient.put(`/categories/admin/${id}`, payload).then((r) => r.data.data);
-
-export const toggleCategoryActive = (id: string) =>
-  apiClient.patch(`/categories/admin/${id}/toggle`).then((r) => r.data.data);
-
-export const deleteCategory = (id: string) =>
-  apiClient.delete(`/categories/admin/${id}`).then((r) => r.data.data);
-
-// ── Additionals ──────────────────────────────────────────────────────────────
-export const fetchAdminAddons = () => {
-  if (!addonsPromise) {
-    addonsPromise = apiClient.get('/additionals/admin/all')
-      .then((r) => r.data.data)
-      .finally(() => { addonsPromise = null; });
-  }
-  return addonsPromise;
-};
-
-export const createAddon = (payload: Record<string, any>) =>
-  apiClient.post('/additionals/admin', payload).then((r) => r.data.data);
-
-export const updateAddon = (id: string, payload: Record<string, any>) =>
-  apiClient.put(`/additionals/admin/${id}`, payload).then((r) => r.data.data);
-
-export const toggleAddonActive = (id: string) =>
-  apiClient.patch(`/additionals/admin/${id}/toggle`).then((r) => r.data.data);
-
-export const deleteAddon = (id: string) =>
-  apiClient.delete(`/additionals/admin/${id}`).then((r) => r.data.data);
-
-// ── Orders ───────────────────────────────────────────────────────────────────
-export const fetchAdminOrders = (status?: string, range?: string, customFrom?: string, customTo?: string) => {
-  const params: any = {};
-  if (status) params.status = status;
-  if (range === 'custom') {
-    if (customFrom) params.from = customFrom;
-    if (customTo) params.to = customTo;
-  } else if (range && range !== 'all') {
-    params.range = range;
-  }
-  return apiClient.get('/orders/admin', { params }).then((r) => r.data.data.orders || []);
-};
+export const fetchAnalyticsOrders = (range: AdminRange, paymentMethod?: string, from?: string, to?: string) =>
+  unwrap(api.get<ApiResult<OrderList>>('/orders/admin', { params: { status: 'delivered', paymentMethod: paymentMethod || undefined, ...dateParams(range, from, to) } }));
 
 export const updateOrderStatus = (id: string, status: string) =>
-  apiClient.patch(`/orders/admin/${id}/status`, { status }).then((r) => r.data.data);
+  unwrap(api.patch<ApiResult<Order>>(orderPath(id) + '/status', { status }));
 
 export const updateOrderDeliveryCost = (id: string, deliveryCost: number) =>
-  apiClient.put(`/orders/admin/${id}/delivery-cost`, { deliveryCost }).then((r) => r.data.data);
+  unwrap(api.put<ApiResult<Order>>(orderPath(id) + '/delivery-cost', { deliveryCost }));
 
-export const deleteOrder = (id: string) =>
-  apiClient.delete(`/orders/admin/${id}`).then((r) => r.data.data);
+export const deleteOrder = (id: string) => unwrap(api.delete<ApiResult<{ id: string }>>(orderPath(id)));
 
-export const fetchOrderStats = () =>
-  apiClient.get('/orders/admin/stats').then((r) => r.data.data);
+export const fetchAnalyticsStats = (range: AdminRange = 'today', from?: string, to?: string) =>
+  unwrap(api.get<ApiResult<AnalyticsSummary>>('/analytics/admin', { params: dateParams(range, from, to) }));
 
-// ── Coupons ──────────────────────────────────────────────────────────────────
-export const fetchAdminCoupons = () =>
-  apiClient.get('/coupons/admin').then((r) => r.data.data);
+export const fetchConfigStatus = () => unwrap(api.get<ApiResult<StoreConfig>>('/config/status'));
+export const toggleEmergency = () => unwrap(api.patch<ApiResult<StoreConfig>>('/config/emergency'));
+export const saveSchedule = (dailySchedule: DaySchedule[]) =>
+  unwrap(api.put<ApiResult<StoreConfig>>('/config/schedule', { dailySchedule }));
 
-export const createCoupon = (payload: Record<string, any>) =>
-  apiClient.post('/coupons/admin', payload).then((r) => r.data.data);
+export const fetchGalleryImages = (params: { limit?: number; cursor?: string; purpose?: 'product' | 'banner' } = {}) =>
+  unwrap(api.get<ApiResult<GalleryPage>>('/gallery', { params }));
 
-export const updateCoupon = (id: string, payload: Record<string, any>) =>
-  apiClient.put(`/coupons/admin/${id}`, payload).then((r) => r.data.data);
-
-export const toggleCouponActive = (id: string) =>
-  apiClient.patch(`/coupons/admin/${id}/toggle`).then((r) => r.data.data);
-
-export const deleteCoupon = (id: string) =>
-  apiClient.delete(`/coupons/admin/${id}`).then((r) => r.data.data);
-
-// ── Banners ──────────────────────────────────────────────────────────────────
-export const fetchAdminBanners = () =>
-  apiClient.get('/banners/admin/all').then((r) => r.data.data);
-
-export const createBanner = (payload: Record<string, any>) =>
-  apiClient.post('/banners/admin', payload).then((r) => r.data.data);
-
-export const updateBanner = (id: string, payload: Record<string, any>) =>
-  apiClient.put(`/banners/admin/${id}`, payload).then((r) => r.data.data);
-
-export const toggleBannerActive = (id: string) =>
-  apiClient.patch(`/banners/admin/${id}/toggle`).then((r) => r.data.data);
-
-export const deleteBanner = (id: string) =>
-  apiClient.delete(`/banners/admin/${id}`).then((r) => r.data.data);
-
-// ── Config ───────────────────────────────────────────────────────────────────
-export const fetchConfigStatus = () =>
-  apiClient.get('/config/status').then((r) => r.data.data);
-
-export const toggleEmergency = () =>
-  apiClient.patch('/config/emergency').then((r) => r.data.data);
-
-export const saveSchedule = (dailySchedule: any[]) =>
-  apiClient.put('/config/schedule', { dailySchedule }).then((r) => r.data.data);
-
-export const saveBanner = (banner: string) =>
-  apiClient.put('/config/banner', { banner }).then((r) => r.data.data);
-
-// ── Analytics ─────────────────────────────────────────────────────────────────
-export const fetchAnalyticsStats = (range: AdminRange = 'today', customFrom?: string, customTo?: string) => {
-  const params: any = {};
-  if (range === 'custom' && customFrom && customTo) {
-    params.from = customFrom;
-    params.to = customTo;
-  } else {
-    params.range = range;
-  }
-  return apiClient.get('/analytics/admin', { params }).then((r) => r.data.data);
-};
-
-export const fetchAnalyticsOrders = (range: AdminRange = 'today', paymentFilter = '', customFrom?: string, customTo?: string) => {
-  const params: any = { status: 'delivered' };
-  if (paymentFilter) params.paymentMethod = paymentFilter;
-  if (range === 'custom') {
-    if (customFrom) params.from = customFrom;
-    if (customTo) params.to = customTo;
-  } else if (range !== 'all') {
-    params.range = range;
-  }
-  return apiClient.get('/orders/admin', { params }).then((r) => ({ orders: r.data.data.orders || [], total: r.data.data.total ?? 0 }));
-};
-
-// ── Gallery ───────────────────────────────────────────────────────────────────
-export const fetchGalleryImages = () =>
-  apiClient.get('/gallery').then((r) => r.data.data);
-
-export const uploadGalleryImage = (formData: FormData) =>
-  apiClient.post('/gallery', formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then((r) => r.data.data);
-
-export const deleteGalleryImage = (imageId: string) =>
-  apiClient.delete(`/gallery/${imageId}`).then((r) => r.data.data);
+export const uploadGalleryImage = (form: FormData) => unwrap(api.post<ApiResult<GalleryImage>>('/gallery', form));
+export const renameGalleryImage = (id: string, name: string) =>
+  unwrap(api.patch<ApiResult<GalleryImage>>('/gallery/' + encodeURIComponent(id), { name }));
+export const deleteGalleryImage = (id: string) =>
+  unwrap(api.delete<ApiResult<{ id: string }>>('/gallery/' + encodeURIComponent(id)));

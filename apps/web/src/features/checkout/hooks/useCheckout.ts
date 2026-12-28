@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ordersService } from '@/services/orders.service';
+import { errorMessage } from '@/services/api';
+import { orderItems, ordersService } from '@/services/orders.service';
 import { useCartStore } from '@/stores/cart.store';
 import { useOrderConfirmStore } from '@/stores/order-confirm.store';
 
@@ -16,7 +17,6 @@ export function useCheckout() {
   const paymentMethod = useCartStore((s) => s.paymentMethod);
   const coupon = useCartStore((s) => s.coupon);
   const deliveryAddress = useCartStore((s) => s.deliveryAddress);
-  const deliveryCoordinates = useCartStore((s) => s.deliveryCoordinates);
   const clearCart = useCartStore((s) => s.clearCart);
 
   const handleCreateOrder = async (customerData: { name: string; phone: string }) => {
@@ -37,31 +37,19 @@ export function useCheckout() {
 
       const orderPayload = {
         customer: customerData,
-        items: items.map((item) => ({
-          productId: item._id,
-          title: item.title || item.name,
-          price: item.price,
-          quantity: item.quantity,
-          additionals: item.addOns.map((a) => ({
-            name: a.name,
-            addonId: a._id,
-            price: a.price,
-            quantity: a.quantity,
-          })),
-        })),
+        items: orderItems(items),
         deliveryType,
         paymentMethod,
         couponCode: coupon?.code || null,
         deliveryAddress: safeAddress,
-        deliveryCoordinates: deliveryCoordinates || null,
       };
 
       const order = await ordersService.createOrder(orderPayload);
       useOrderConfirmStore.getState().setLastOrder(order);
       clearCart();
       router.push(`/order-confirmation?orderId=${order._id}`);
-    } catch (err: any) {
-      setError(err.message || 'Error al crear la orden');
+    } catch (err) {
+      setError(errorMessage(err, 'Error al crear la orden'));
     } finally {
       setLoading(false);
     }

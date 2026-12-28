@@ -34,8 +34,8 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'Cheepers - Pide tu comida',
-  description: 'Hamburguesas, pizzas, lomitos y más. Entrega rápida en tu domicilio.',
+  title: 'La25 · Sabor casero',
+  description: 'Menú de La25. Hamburguesas, pizzas, sándwiches y más para delivery y take away.',
 };
 
 export const viewport: Viewport = {

@@ -1,18 +1,13 @@
-import apiClient from './api';
-import { Coupon } from '@/types';
-import { fetchAdminCoupons, createCoupon, updateCoupon, toggleCouponActive, deleteCoupon } from './admin.service';
+import type { Coupon, PaymentMethod } from '@/types';
+import api, { ApiResult, errorMessage } from './api';
 
 export const couponsService = {
-  validateCoupon: async (code: string, paymentMethod?: string): Promise<Coupon> => {
-    const response = await apiClient.post('/coupons/validate', { code: code.toUpperCase(), paymentMethod }).catch((err: any) => {
-      throw new Error(err.response?.data?.error || 'Cupon invalido');
-    });
-    return response.data.data;
+  async validateCoupon(code: string, paymentMethod?: PaymentMethod | null) {
+    try {
+      const response = await api.post<ApiResult<Coupon>>('/coupons/validate', { code: code.toUpperCase(), paymentMethod });
+      return response.data.data;
+    } catch (error) {
+      throw new Error(errorMessage(error, 'Cupón inválido'));
+    }
   },
-
-  getAll: () => fetchAdminCoupons(),
-  create: (data: any) => createCoupon(data),
-  update: (id: string, data: any) => updateCoupon(id, data),
-  delete: (id: string) => deleteCoupon(id),
-  toggle: (id: string) => toggleCouponActive(id),
 };

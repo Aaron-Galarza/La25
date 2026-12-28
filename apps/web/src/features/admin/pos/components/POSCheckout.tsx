@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { X, Printer, Ticket } from 'lucide-react';
 import { usePOSCart } from '../hooks/usePOSCart';
 import { useCartStore } from '@/stores/cart.store';
-import { ordersService } from '@/services/orders.service';
+import { errorMessage } from '@/services/api';
+import type { Coupon } from '@/types';
+import { orderItems, ordersService } from '@/services/orders.service';
 import { couponsService } from '@/services/coupons.service';
 import { formatCurrency } from '@/utils/format';
 import { printComanda } from '@/utils/comanda';
@@ -30,7 +32,7 @@ export function POSCheckout({ onClose, onSuccess }: POSCheckoutProps) {
   const [useCoupon, setUseCoupon] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
-  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
 
   const applyCoupon = async () => {
     if (!couponCode.trim()) return;
@@ -38,11 +40,10 @@ export function POSCheckout({ onClose, onSuccess }: POSCheckoutProps) {
       const c = await couponsService.validateCoupon(couponCode, holdPay);
       setAppliedCoupon(c);
       setCouponMsg(`${c.code} - ${c.discountPercent}% desc`);
-    } catch (err: any) { setCouponMsg(err.message || 'Cupon invalido'); setAppliedCoupon(null); }
+    } catch (err) { setCouponMsg(errorMessage(err, 'Cupón inválido')); setAppliedCoupon(null); }
   };
 
   const holdPay = paymentMethod || 'cash';
-  const holdTotal = subtotal - ((subtotal * (appliedCoupon?.discountPercent || 0)) / 100);
 
   const createOrder = async () => {
     if (!name.trim()) { setError('Ingresa el nombre del cliente'); return; }
@@ -55,42 +56,18 @@ export function POSCheckout({ onClose, onSuccess }: POSCheckoutProps) {
       setLoading(true); setError(null);
       const order = await ordersService.createOrder({
         customer: { name, phone: phone || '00' },
-        items: items.map((item: any) => ({
-          productId: item._id,
-          title: item.title || item.name,
-          price: item.price,
-          quantity: item.quantity || 1,
-          additionals: (item.addOns || []).map((a: any) => ({
-            name: a.name, addonId: a._id, price: a.price, quantity: a.quantity || 1,
-          })),
-        })),
+        items: orderItems(items),
         deliveryType: deliveryType || 'pickup',
         paymentMethod: holdPay,
         deliveryAddress: deliveryAddress || null,
+        deliveryCost: deliveryType === 'delivery' ? Math.max(parseFloat(shippingCost) || 0, 0) : undefined,
         couponCode: appliedCoupon?.code || null,
       });
 
-      // Print comanda
-      const fakeOrder: any = {
-        _id: order._id,
-        customer: { name, phone },
-        createdAt: new Date().toISOString(),
-        items: items.map((item: any) => ({
-          title: item.title || item.name,
-          price: item.price,
-          quantity: item.quantity || 1,
-          additionals: (item.addOns || []).map((a: any) => ({ name: a.name, quantity: a.quantity || 1, price: a.price })),
-        })),
-        deliveryType: deliveryType || 'pickup',
-        paymentMethod: holdPay,
-        total: subtotal,
-        delivery: { address: deliveryAddress || '' },
-      };
-      const discountAmount = (subtotal * (appliedCoupon?.discountPercent || 0)) / 100;
-      printComanda(fakeOrder, parseFloat(shippingCost) || undefined, appliedCoupon ? discountAmount : undefined);
+      printComanda(order);
       clearCart();
       setTimeout(() => { onSuccess(); onClose(); }, 800);
-    } catch (err: any) { setError(err.response?.data?.error || err.message || 'Error'); }
+    } catch (err) { setError(errorMessage(err, 'Error al registrar el pedido')); }
     setLoading(false);
   };
 
@@ -116,14 +93,14 @@ export function POSCheckout({ onClose, onSuccess }: POSCheckoutProps) {
 
               <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
                 <button type="button" onClick={() => { setUseCoupon(!useCoupon); setCouponCode(''); setCouponMsg(null); setAppliedCoupon(null); }}
-                  className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition ${useCoupon ? 'bg-[#D9383A] text-white' : 'bg-gray-100 text-[#757575]'}`}>
+                  className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition ${useCoupon ? 'bg-brand text-black' : 'bg-gray-100 text-[#757575]'}`}>
                   <Ticket size={14} /> Cupon? {useCoupon ? 'Si' : 'No'}
                 </button>
                 {useCoupon && (
                   <div className="flex gap-1 flex-1">
                     <input type="text" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                      placeholder="Codigo" className="flex-1 px-3 py-2 border-2 border-gray-300 rounded-lg text-xs font-mono uppercase focus:outline-none focus:border-[#D9383A]" maxLength={20} />
-                    <button type="button" onClick={applyCoupon} className="px-3 py-2 bg-[#D9383A] text-white rounded-lg text-xs font-semibold hover:bg-[#b52d2f]">Aplicar</button>
+                      placeholder="Codigo" className="flex-1 px-3 py-2 border-2 border-gray-300 rounded-lg text-xs font-mono uppercase focus:outline-none focus:border-brand" maxLength={20} />
+                    <button type="button" onClick={applyCoupon} className="px-3 py-2 bg-brand text-black rounded-lg text-xs font-semibold hover:bg-brand-hover">Aplicar</button>
                   </div>
                 )}
               </div>
@@ -133,11 +110,11 @@ export function POSCheckout({ onClose, onSuccess }: POSCheckoutProps) {
 
               <div className="space-y-3">
                 <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-                  placeholder="Nombre del cliente" className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-[#D9383A] focus:outline-none" />
+                  placeholder="Nombre del cliente" className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-brand focus:outline-none" />
                 <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Telefono" className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-[#D9383A] focus:outline-none" />
+                  placeholder="Telefono" className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-brand focus:outline-none" />
                 <button onClick={createOrder} disabled={loading || !name.trim()}
-                  className="w-full py-3 bg-[#D9383A] text-white rounded-xl font-bold hover:bg-[#b52d2f] disabled:bg-gray-400 transition text-lg flex items-center justify-center gap-2">
+                  className="w-full py-3 bg-brand text-black rounded-xl font-bold hover:bg-brand-hover disabled:bg-gray-400 transition text-lg flex items-center justify-center gap-2">
                   <Printer size={20} /> {loading ? 'Creando...' : 'Crear pedido + Imprimir'}
                 </button>
               </div>

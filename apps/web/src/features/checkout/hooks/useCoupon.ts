@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { errorMessage } from '@/services/api';
 import { couponsService } from '@/services/coupons.service';
 import { useCartStore } from '@/stores/cart.store';
 
@@ -17,8 +18,8 @@ export function useCoupon() {
       setError(null);
       const coupon = await couponsService.validateCoupon(code, paymentMethod || undefined);
       setCoupon(coupon);
-    } catch (err: any) {
-      setError(err.message || 'Cupon invalido');
+    } catch (err) {
+      setError(errorMessage(err, 'Cupón inválido'));
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 'use client';
 
 import { Order } from '@/types';
+import { OrderIngredients } from '@/components/common/OrderIngredients';
 import { formatCurrency } from '@/utils/format';
 
 interface OrderTicketProps {
@@ -12,8 +13,8 @@ export function OrderTicket({ order }: OrderTicketProps) {
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-6 max-w-md mx-auto print:shadow-none print:p-0">
-      <div className="text-center mb-6 border-b-4 border-[#D9383A] pb-4">
-        <h1 className="text-3xl font-extrabold text-[#D9383A] font-[var(--font-montserrat)]">CHEEPERS</h1>
+      <div className="text-center mb-6 border-b-4 border-brand pb-4">
+        <h1 className="text-3xl font-extrabold text-brand-ink font-[var(--font-montserrat)]">LA25</h1>
         <p className="text-[#757575] text-lg font-semibold">Pedido Confirmado</p>
       </div>
 
@@ -36,6 +37,7 @@ export function OrderTicket({ order }: OrderTicketProps) {
                 <span>{item.title} x{item.quantity}</span>
                 <span className="font-semibold">{formatCurrency(item.price * item.quantity)}</span>
               </p>
+              <OrderIngredients options={item.ingredientes} />
               {item.additionals?.map((addon, ai) => (
                 <p key={ai} className="text-xs text-[#757575] ml-2">
                   + {addon.name || addon.title} - {formatCurrency(addon.price)}
@@ -46,7 +48,7 @@ export function OrderTicket({ order }: OrderTicketProps) {
         </div>
       </div>
 
-      <div className="space-y-1 mb-4 pb-4 border-b-4 border-[#D9383A] text-sm">
+      <div className="space-y-1 mb-4 pb-4 border-b-4 border-brand text-sm">
         <div className="flex justify-between text-[#757575]">
           <span>Subtotal:</span><span className="font-semibold">{formatCurrency(order.subtotal)}</span>
         </div>
@@ -60,7 +62,7 @@ export function OrderTicket({ order }: OrderTicketProps) {
             <span>Envio:</span><span className="font-semibold">{formatCurrency(order.deliveryCost)}</span>
           </div>
         )}
-        <div className="flex justify-between text-lg font-bold text-[#D9383A] pt-2">
+        <div className="flex justify-between text-lg font-bold text-brand-ink pt-2">
           <span>TOTAL:</span><span>{formatCurrency(order.total)}</span>
         </div>
       </div>

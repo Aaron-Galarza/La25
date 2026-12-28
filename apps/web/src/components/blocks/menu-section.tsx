@@ -1,10 +1,9 @@
 'use client';
 
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import { cn } from '@/utils/cn';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { Product } from '@/types';
-import { useCartStore } from '@/stores/cart.store';
 
 interface MenuSectionProps {
   category: string;
@@ -12,6 +11,7 @@ interface MenuSectionProps {
   className?: string;
   addedId?: string | null;
   priorityId?: string;
+  onAdd: (product: Product) => void;
 }
 
 function gridClass(count: number) {
@@ -21,9 +21,7 @@ function gridClass(count: number) {
   return 'grid-cols-1 md:grid-cols-3 lg:grid-cols-4';
 }
 
-export const MenuSection = memo(function MenuSection({ category, products, className = '', addedId, priorityId }: MenuSectionProps) {
-  const addToCart = useCartStore((s) => s.addToCart);
-  const handleAdd = useCallback((p: Product) => addToCart(p, []), [addToCart]);
+export const MenuSection = memo(function MenuSection({ category, products, className = '', addedId, priorityId, onAdd }: MenuSectionProps) {
 
   if (products.length === 0) return null;
 
@@ -44,7 +42,7 @@ export const MenuSection = memo(function MenuSection({ category, products, class
           <div key={String(p._id)} className={isSingle ? 'w-full max-w-sm sm:max-w-md' : ''}>
             <ProductCard
               product={p}
-              onAddClick={() => handleAdd(p)}
+              onAddClick={() => onAdd(p)}
               isAdded={addedId === p._id}
               priority={priorityId === String(p._id)}
             />

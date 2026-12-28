@@ -1,6 +1,7 @@
 'use client';
 
 import { useCartStore } from '@/stores/cart.store';
+import { BUSINESS_ADDRESS } from '@/utils/constants';
 
 interface DeliveryFormProps {
   disabled?: boolean;
@@ -15,7 +16,7 @@ export function DeliveryForm({ disabled = false }: DeliveryFormProps) {
 
   const radioClass = (selected: boolean) =>
     `flex items-center p-3 border-2 rounded-lg cursor-pointer transition ${
-      selected ? 'border-red-600 bg-red-50' : 'border-gray-200 hover:border-gray-300'
+      selected ? 'border-brand bg-brand-soft' : 'border-gray-200 hover:border-gray-300'
     } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`;
 
   return (
@@ -25,19 +26,19 @@ export function DeliveryForm({ disabled = false }: DeliveryFormProps) {
         <label className={radioClass(deliveryType === 'pickup')}>
           <input type="radio" name="delivery" value="pickup" checked={deliveryType === 'pickup'}
             onChange={(e) => setDeliveryType(e.target.value as 'pickup' | 'delivery')}
-            className="mr-3 w-5 h-5 accent-red-600" disabled={disabled} />
+            className="mr-3 w-5 h-5 accent-brand-ink" disabled={disabled} />
           <div>
             <p className="font-semibold text-[#212121]">Retiro en el local</p>
-            <p className="text-sm text-[#757575]">Retira sin costo</p>
+            <p className="text-sm text-[#757575]">{BUSINESS_ADDRESS} · Retiro sin costo</p>
           </div>
         </label>
         <label className={radioClass(deliveryType === 'delivery')}>
           <input type="radio" name="delivery" value="delivery" checked={deliveryType === 'delivery'}
             onChange={(e) => setDeliveryType(e.target.value as 'pickup' | 'delivery')}
-            className="mr-3 w-5 h-5 accent-red-600" disabled={disabled} />
+            className="mr-3 w-5 h-5 accent-brand-ink" disabled={disabled} />
           <div>
             <p className="font-semibold text-[#212121]">A domicilio</p>
-            <p className="text-sm text-[#757575]">Se calcula segun distancia</p>
+            <p className="text-sm text-[#757575]">El local confirma el costo de envío</p>
           </div>
         </label>
       </div>
@@ -46,7 +47,7 @@ export function DeliveryForm({ disabled = false }: DeliveryFormProps) {
           <label className="block text-sm font-semibold mb-2 text-[#212121]">Tu direccion</label>
           <input type="text" placeholder="Calle y numero, ciudad" value={deliveryAddress || ''}
             onChange={(e) => handleAddressChange(e.target.value.replace(/<[^>]*>/g, ''))}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-ink"
             maxLength={120}
             disabled={disabled} />
         </div>

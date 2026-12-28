@@ -1,25 +1,33 @@
 import { Request, Response } from 'express';
-import { OrdersService } from './orders.service';
+import { verifyStaffToken } from '../users/staff-session';
+import { canReadReceipt, createOrderReceipt } from './order-receipt';
+import type { QueryFilter } from 'mongoose';
+import type { IOrder } from './orders.model';
+import { OrdersService, orderStatusCounts } from './orders.service';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { sendSuccess, sendError } from '../../utils/response';
-import { ORDER_STATUSES, PAYMENT_METHODS, DATE_RANGES, DateRange } from '../../constants';
-import { getRangeStartDate } from '../../utils/dateRange';
-
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+import { ListOrdersSchema } from './orders.schema';
+import { getCustomDateRange, getRangeStartDate } from '../../utils/dateRange';
 
 export class OrdersController {
   static createOrder = asyncHandler(async (req: Request, res: Response) => {
-    const order = await OrdersService.createOrder(req.body);
+    const token = /^Bearer (\S+)$/i.exec(req.get('authorization') ?? '')?.[1];
+    const deliveryCost = req.body.deliveryCost as number | undefined;
+    if (deliveryCost !== undefined && !verifyStaffToken(token)) return sendError(res, 'El envío lo define el local', 403);
+    const order = await OrdersService.createOrder(req.body, deliveryCost);
 
     if (globalThis.io) {
       globalThis.io.to('kitchen').emit('order-created', order);
     }
 
-    sendSuccess(res, order, 201, 'Orden creada exitosamente');
+    res.set('Cache-Control', 'no-store');
+    sendSuccess(res, { ...order.toObject(), receipt: createOrderReceipt(String(order._id)) }, 201, 'Orden creada exitosamente');
   });
 
   static getOrder = asyncHandler(async (req: Request, res: Response) => {
     const id = req.params.id as string;
+    res.set('Cache-Control', 'no-store');
+    if (!canReadReceipt(id, req.get('X-Order-Receipt'))) return sendError(res, 'Orden no encontrada', 404);
     const order = await OrdersService.viewById(id);
     if (!order) {
       return sendError(res, 'Orden no encontrada', 404);
@@ -28,91 +36,46 @@ export class OrdersController {
   });
 
   static getAll = asyncHandler(async (req: Request, res: Response) => {
-    const { status, paymentMethod, range, from, to } = req.query;
-    const filter: Record<string, any> = {};
-
-    if (status) {
-      const statuses = String(status)
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => (ORDER_STATUSES as readonly string[]).includes(s));
-      if (statuses.length > 0) {
-        filter.status = statuses.length === 1 ? statuses[0] : { $in: statuses };
-      }
-    }
-
-    if (paymentMethod) {
-      if (!(PAYMENT_METHODS as readonly string[]).includes(paymentMethod as string)) {
-        return sendError(res, 'Método de pago inválido', 400);
-      }
-      filter.paymentMethod = paymentMethod;
-    }
+    const parsed = ListOrdersSchema.safeParse(req.query);
+    if (!parsed.success) return sendError(res, 'Filtros de pedidos inválidos', 400);
+    const { status, paymentMethod, range, from, to } = parsed.data;
+    const filter: QueryFilter<IOrder> = {};
+    if (status?.length) filter.status = status.length === 1 ? status[0] : { $in: status };
+    if (paymentMethod) filter.paymentMethod = paymentMethod;
 
     if (range) {
-      if (!(DATE_RANGES as readonly string[]).includes(range as string)) {
-        return sendError(res, 'Rango inválido', 400);
-      }
-      const { start, end } = getRangeStartDate(range as DateRange);
-      filter.createdAt = { $gte: start, $lte: end };
+      const { start, end } = getRangeStartDate(range);
+      filter.createdAt = { $gte: start, $lt: end };
     } else if (from || to) {
-      if (!from || !to || !DATE_REGEX.test(from as string) || !DATE_REGEX.test(to as string)) {
-        return sendError(res, "Debe indicar 'from' y 'to' en formato YYYY-MM-DD", 400);
-      }
-      filter.createdAt = {
-        $gte: new Date(`${from}T00:00:00.000`),
-        $lte: new Date(`${to}T23:59:59.999`),
-      };
+      if (!from || !to) return sendError(res, 'Indicá fecha inicial y final', 400);
+      const { start, end } = getCustomDateRange(from, to);
+      filter.createdAt = { $gte: start, $lt: end };
     }
 
     const orders = await OrdersService.viewAll(filter);
-    const reportOrders = orders.map((o: any) => ({
+    const reportOrders = orders.map((o) => ({
       ...o,
       netTotal: (o.total ?? 0) - (o.deliveryCost ?? 0),
     }));
-    const total = reportOrders.reduce((s: number, o: any) => s + (o.netTotal ?? 0), 0);
+    const total = reportOrders.reduce((s, o) => s + (o.netTotal ?? 0), 0);
 
     sendSuccess(res, { orders: reportOrders, total, count: orders.length }, 200);
   });
 
   static getById = asyncHandler(async (req: Request, res: Response) => {
-    const id = req.params.id as string;
-    const order = await OrdersService.viewById(id);
-
-    if (!order) {
-      return sendError(res, 'Orden no encontrada', 404);
-    }
-
-    sendSuccess(res, order, 200);
+    const order = await OrdersService.viewById(req.params.id as string);
+    if (!order) return sendError(res, 'Orden no encontrada', 404);
+    sendSuccess(res, order);
   });
 
   static updateStatus = asyncHandler(async (req: Request, res: Response) => {
     const id = req.params.id as string;
     const { status } = req.body;
 
-    if (!status) {
-      return sendError(res, 'El estado es requerido', 400);
-    }
-
-    try {
-      const order = await OrdersService.updateStatus(id, status);
-
-      if (!order) {
-        return sendError(res, 'Orden no encontrada', 404);
-      }
-
-      // Emitir evento a través de Socket.IO
-      if (globalThis.io) {
-        globalThis.io.to('kitchen').emit('order-updated', {
-          orderId: order._id,
-          status: order.status,
-          customer: order.customer.name,
-        });
-      }
-
-      sendSuccess(res, order, 200, 'Estado actualizado');
-    } catch (error: any) {
-      sendError(res, error.message, 400);
-    }
+    const order = await OrdersService.updateStatus(id, status);
+    if (!order) return sendError(res, 'Orden no encontrada', 404);
+    globalThis.io?.to('kitchen').emit('order-updated', { orderId: order._id, status: order.status });
+    sendSuccess(res, order, 200, 'Estado actualizado');
   });
 
   static delete = asyncHandler(async (req: Request, res: Response) => {
@@ -145,15 +108,6 @@ export class OrdersController {
   });
 
   static getStats = asyncHandler(async (req: Request, res: Response) => {
-    const counts = await Promise.all(
-      ORDER_STATUSES.map((status) => OrdersService.countByStatus(status))
-    );
-
-    const stats: Record<string, number> = {};
-    for (let i = 0; i < ORDER_STATUSES.length; i++) {
-      stats[ORDER_STATUSES[i]] = counts[i];
-    }
-
-    sendSuccess(res, stats, 200);
+    sendSuccess(res, await orderStatusCounts(), 200);
   });
 }

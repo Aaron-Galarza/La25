@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { fetchAdminOrders, updateOrderStatus } from '@/services/admin.service';
+import { fetchAdminOrders, updateOrderStatus, type AdminRange } from '@/services/admin.service';
 import { socketService } from '@/services/socket.service';
 import { Order } from '@/types';
 
@@ -9,7 +9,7 @@ export function usePedidos() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
-  const [range, setRange] = useState('today');
+  const [range, setRange] = useState<AdminRange>('today');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -23,7 +23,6 @@ export function usePedidos() {
 
   const fetchOrders = useCallback(() => {
     if (range === 'custom' && (!customFrom || !customTo)) return;
-    setLoading(true);
     fetchAdminOrders(status || undefined, range, customFrom || undefined, customTo || undefined)
       .then((data) => setOrders(data))
       .catch(() => {})
@@ -53,7 +52,7 @@ export function usePedidos() {
   }, [status, range, customFrom, customTo, fetchOrders]);
 
   const updateStatus = useCallback(async (id: string, newStatus: string) => {
-    setUpdatingId(id); setCurrentUpdatingId(id);
+    setCurrentUpdatingId(id);
     try {
       await updateOrderStatus(id, newStatus);
       setOrders((prev) => {
@@ -64,7 +63,7 @@ export function usePedidos() {
     } catch {
       setError('Error al actualizar estado');
     } finally {
-      setUpdatingId(null); setCurrentUpdatingId(null);
+      setCurrentUpdatingId(null);
     }
   }, [status]);
 

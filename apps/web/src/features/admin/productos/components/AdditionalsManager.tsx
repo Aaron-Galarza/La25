@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { menuService } from '@/services/menu.service';
+import { useState, useEffect, useCallback } from 'react';
 import { fetchAdminAddons, createAddon, updateAddon, toggleAddonActive, deleteAddon, fetchAdminCategories } from '@/services/admin.service';
 import { Addon, Category } from '@/types';
 import { formatCurrency } from '@/utils/format';
 import { Plus, Pencil, Trash2, Power, PowerOff, Package } from 'lucide-react';
+import { errorMessage } from '@/services/api';
 import { useToast } from '@/hooks/useToast';
 
 export function AdditionalsManager() {
@@ -19,20 +19,12 @@ export function AdditionalsManager() {
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  useEffect(() => { load(); }, []);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [a, c] = await Promise.all([
-        fetchAdminAddons(),
-        fetchAdminCategories(),
-      ]);
-      setAdditionals(a as Addon[]);
-      setCategories(c);
-    } catch { showError('Error al cargar'); }
-    setLoading(false);
-  };
+  const load = useCallback(() => Promise.all([fetchAdminAddons(), fetchAdminCategories()]).then(([addons, categories]) => { setAdditionals(addons); setCategories(categories); })
+    .catch(() => showError('Error al cargar'))
+    .finally(() => setLoading(false)), [showError]);
+
+  useEffect(() => { void load(); }, [load]);
 
   const reset = () => { setTitle(''); setPrice(''); setSelectedCats([]); setEditingId(null); };
 
@@ -48,11 +40,11 @@ export function AdditionalsManager() {
         showMsg('Adicional creado');
       }
       reset(); load();
-    } catch (err: any) { showError(err.response?.data?.error || 'Error'); }
+    } catch (err) { showError(errorMessage(err, 'Error')); }
   };
 
-  const edit = (a: any) => {
-    setTitle(a.title);
+  const edit = (a: Addon) => {
+    setTitle(a.title || a.name);
     setPrice(String(a.price));
     setSelectedCats(a.categories || []);
     setEditingId(a._id);
@@ -86,9 +78,9 @@ export function AdditionalsManager() {
             {editingId ? <Pencil size={14} /> : <Plus size={14} />} {editingId ? 'Editar adicional' : 'Nuevo adicional'}
           </h3>
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nombre (ej: Cheddar Extra)" required
-            className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-[#D9383A] focus:outline-none" />
+            className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-brand focus:outline-none" />
           <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Precio" required min={1} step="0.01"
-            className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-[#D9383A] focus:outline-none" />
+            className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:border-brand focus:outline-none" />
 
           <div>
             <label className="block text-xs font-semibold mb-1 text-[#212121]">Categorias asociadas (vacio = todas)</label>
@@ -96,7 +88,7 @@ export function AdditionalsManager() {
               {categories.map((c) => (
                 <button type="button" key={c._id} onClick={() => toggleCat(c._id!)}
                   className={`px-2 py-1 rounded-full text-xs font-semibold transition ${
-                    selectedCats.includes(c._id!) ? 'bg-[#D9383A] text-white' : 'bg-gray-100 text-[#757575] hover:bg-gray-200'
+                    selectedCats.includes(c._id!) ? 'bg-brand text-black' : 'bg-gray-100 text-[#757575] hover:bg-gray-200'
                   }`}>
                   {c.name}
                 </button>
@@ -105,7 +97,7 @@ export function AdditionalsManager() {
           </div>
 
           <div className="flex gap-2">
-            <button type="submit" className="px-6 py-2 bg-[#D9383A] text-white rounded-lg font-bold hover:bg-[#b52d2f] text-sm">
+            <button type="submit" className="px-6 py-2 bg-brand text-black rounded-lg font-bold hover:bg-brand-hover text-sm">
               {editingId ? 'Actualizar' : 'Crear adicional'}
             </button>
             {editingId && <button type="button" onClick={reset} className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg text-sm">Cancelar</button>}
@@ -114,7 +106,7 @@ export function AdditionalsManager() {
 
         <div className="space-y-2 overflow-y-auto max-h-[400px] pr-1">
           {additionals.length === 0 && <p className="text-[#757575] text-sm">No hay adicionales</p>}
-          {additionals.map((a: any) => (
+          {additionals.map((a) => (
             <div key={a._id} className={`flex items-center justify-between p-3 border-2 rounded-lg ${a.active !== false ? 'border-gray-200' : 'border-gray-200 opacity-50'}`}>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-xs text-[#212121] truncate">{a.title} - {formatCurrency(a.price)}</p>

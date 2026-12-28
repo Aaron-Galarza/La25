@@ -1,52 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-
-declare global {
-  namespace Express {
-    interface Request {
-      user?: any;
-    }
-  }
-}
+import { sendError } from '../utils/response';
+import { verifyStaffToken } from '../modules/users/staff-session';
 
 export const protect = (req: Request, res: Response, next: NextFunction) => {
-  const token = req.headers.authorization?.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      error: 'No autorizado - token no encontrado',
-    });
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-    req.user = decoded;
-    next();
-  } catch (error) {
-    res.status(401).json({
-      success: false,
-      error: 'Token inválido',
-    });
-  }
+  const token = /^Bearer (\S+)$/i.exec(req.get('authorization') ?? '')?.[1];
+  const user = verifyStaffToken(token);
+  if (!user) return sendError(res, 'No autorizado', 401);
+  req.user = user;
+  next();
 };
 
 export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
-  if (req.user?.role !== 'admin' && req.user?.role !== 'owner') {
-    return res.status(403).json({
-      success: false,
-      error: 'Acceso denegado - requiere rol admin',
-    });
-  }
+  if (!req.user) return sendError(res, 'Acceso denegado - requiere rol admin', 403);
   next();
 };
 
 export const isOwner = (req: Request, res: Response, next: NextFunction) => {
-  if (req.user?.role !== 'owner') {
-    return res.status(403).json({
-      success: false,
-      error: 'Acceso denegado - solo owner tiene permitido ver esta pantalla',
-    });
-  }
+  if (req.user?.role !== 'owner') return sendError(res, 'Acceso denegado - solo owner tiene permitido ver esta pantalla', 403);
   next();
 };

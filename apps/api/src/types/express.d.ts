@@ -1,12 +1,11 @@
-import express from 'express';
+import type { StaffIdentity } from '../modules/users/staff-session';
 
 declare global {
   namespace Express {
     interface Request {
-      user?: {
-        userId: string;
-        role: string;
-      };
+      user?: StaffIdentity;
     }
   }
 }
+
+export {};

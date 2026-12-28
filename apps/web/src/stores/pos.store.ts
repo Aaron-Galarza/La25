@@ -1,11 +1,14 @@
 import { create } from 'zustand';
-import { CartItem, SelectedAddOn } from '@/types';
+import { CartItem, SelectedAddOn, Product, OpcionElegida } from '@/types';
+import { cartLineTotal } from '@/utils/product-pricing';
+
+let itemSequence = 0;
 
 interface POSState {
   items: CartItem[];
   searchQuery: string;
   selectedCategory: string | null;
-  addItem: (product: any, quantity: number, addons: SelectedAddOn[]) => void;
+  addItem: (product: Product, quantity: number, addons: SelectedAddOn[], ingredientes?: OpcionElegida[]) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   updateAddOns: (itemId: string, addOns: SelectedAddOn[]) => void;
@@ -20,15 +23,16 @@ export const usePOSStore = create<POSState>((set, get) => ({
   searchQuery: '',
   selectedCategory: null,
 
-  addItem: (product: any, quantity: number, addons: SelectedAddOn[]) => {
-    if (product.controlStock === true) {
-      const stock = product.stock ?? 0;
-      if (stock <= 0) return;
-      quantity = Math.min(quantity, stock);
-    }
-    set((state) => ({
-      items: [...state.items, { ...product, quantity, addOns: addons, cartItemId: `${product._id}-${Date.now()}` }],
-    }));
+  addItem: (product, quantity, addons, ingredientes = []) => {
+    set((state) => {
+      const alreadyAdded = state.items.reduce((total, item) => item._id === product._id ? total + item.quantity : total, 0);
+      const available = product.controlStock ? (product.stock ?? 0) - alreadyAdded : Infinity;
+      const units = Math.min(quantity, available);
+      if (units <= 0) return state;
+      return {
+        items: [...state.items, { ...product, quantity: units, addOns: addons, ingredientes, cartItemId: product._id + '-' + ++itemSequence }],
+      };
+    });
   },
 
   removeItem: (itemId) => {
@@ -41,7 +45,8 @@ export const usePOSStore = create<POSState>((set, get) => ({
       items: state.items.map((i) => {
         if (i.cartItemId !== itemId) return i;
         if (i.controlStock === true) {
-          quantity = Math.min(quantity, i.stock ?? 0);
+          const otherUnits = state.items.reduce((total, other) => other._id === i._id && other.cartItemId !== itemId ? total + other.quantity : total, 0);
+          quantity = Math.max(1, Math.min(quantity, (i.stock ?? 0) - otherUnits));
         }
         return { ...i, quantity };
       }),
@@ -60,11 +65,5 @@ export const usePOSStore = create<POSState>((set, get) => ({
 
   setSelectedCategory: (categoryId) => set({ selectedCategory: categoryId }),
 
-  getSubtotal: () => {
-    return get().items.reduce((sum, item) => {
-      let price = item.price;
-      for (const ao of item.addOns) price += ao.price * ao.quantity;
-      return sum + price * item.quantity;
-    }, 0);
-  },
+  getSubtotal: () => get().items.reduce((sum, item) => sum + cartLineTotal(item), 0),
 }));

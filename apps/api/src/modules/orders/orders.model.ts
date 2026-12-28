@@ -1,4 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import type { StockLine } from './order-stock';
+import type { PricedOption } from '../products/productOptions.service';
 import {
   ORDER_STATUSES,
   PAYMENT_METHODS,
@@ -21,6 +23,7 @@ export interface IOrderItem {
   price: number;
   quantity: number;
   additionals: IOrderItemAddon[];
+  ingredientes?: PricedOption[];
 }
 
 export interface IOrder extends Document {
@@ -29,6 +32,7 @@ export interface IOrder extends Document {
     phone: string;
   };
   items: IOrderItem[];
+  stockReservations?: StockLine[];
   deliveryType: DeliveryType;
   paymentMethod: PaymentMethod;
   couponCode?: string | null;
@@ -51,12 +55,27 @@ const OrderItemAddonSchema = new Schema<IOrderItemAddon>({
   quantity: { type: Number, required: true, min: 1 },
 }, { _id: false });
 
+const OrderItemOptionSchema = new Schema<PricedOption>({
+  grupoId: { type: String, required: true },
+  grupoNombre: { type: String, required: true },
+  ingredienteId: { type: String, required: true },
+  ingredienteNombre: { type: String, required: true },
+  precio: { type: Number, required: true, min: 0 },
+  cantidad: { type: Number, required: true, min: 1 },
+}, { _id: false });
+
 const OrderItemSchema = new Schema<IOrderItem>({
   productId: { type: String, required: true },
   title: { type: String, required: true },
   price: { type: Number, required: true, min: 0 },
   quantity: { type: Number, required: true, min: 1 },
+  ingredientes: { type: [OrderItemOptionSchema], default: [] },
   additionals: { type: [OrderItemAddonSchema], default: [] },
+}, { _id: false });
+
+const StockLineSchema = new Schema<StockLine>({
+  productId: { type: String, required: true },
+  quantity: { type: Number, required: true, min: 1 },
 }, { _id: false });
 
 const orderSchema = new Schema<IOrder>(
@@ -77,10 +96,11 @@ const orderSchema = new Schema<IOrder>(
       type: [OrderItemSchema],
       required: true,
       validate: {
-        validator: (items: any[]) => items.length > 0,
+        validator: (items: IOrderItem[]) => items.length > 0,
         message: 'La orden debe tener al menos un artículo',
       },
     },
+    stockReservations: { type: [StockLineSchema], default: undefined },
     deliveryType: {
       type: String,
       enum: DELIVERY_TYPES,

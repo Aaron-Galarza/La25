@@ -1,20 +1,28 @@
 import { z } from 'zod';
-import { ORDER_STATUSES, PAYMENT_METHODS, DELIVERY_TYPES } from '../../constants';
+import { ORDER_STATUSES, PAYMENT_METHODS, DELIVERY_TYPES, HALF_PIZZA_STEPS, DATE_RANGES } from '../../constants';
+
+const mongoId = z.string().regex(/^[a-f0-9]{24}$/i, 'Identificador inválido').toLowerCase();
+const quantity = z.number().int().min(1).max(100);
 
 const AdditionalItemSchema = z.object({
-  addonId: z.string().min(1, 'El id del adicional es requerido'),
-  quantity: z.number().positive('La cantidad debe ser mayor a 0'),
+  addonId: mongoId,
+  quantity,
 });
 
 const OrderItemSchema = z.object({
-  productId: z.string().min(1, 'El id del producto es requerido'),
-  quantity: z.number().positive('La cantidad debe ser mayor a 0'),
-  additionals: z.array(AdditionalItemSchema).optional().default([]),
+  productId: mongoId,
+  quantity,
+  ingredientes: z.array(z.object({
+    grupoId: z.union([mongoId, z.enum(HALF_PIZZA_STEPS)]),
+    ingredienteId: mongoId,
+    cantidad: quantity.optional(),
+  })).max(100).default([]),
+  additionals: z.array(AdditionalItemSchema).max(30).refine((items) => new Set(items.map(({ addonId }) => addonId)).size === items.length, 'No se admiten adicionales repetidos').default([]),
 });
 
 export const CreateOrderSchema = z.object({
   customer: z.object({
-    name: z.string().min(2, 'El nombre debe tener mínimo 2 caracteres').max(100),
+    name: z.string().trim().min(2, 'El nombre debe tener mínimo 2 caracteres').max(100),
     phone: z
       .string()
       .max(20, 'El teléfono es demasiado largo')
@@ -23,15 +31,16 @@ export const CreateOrderSchema = z.object({
         'El teléfono debe tener mínimo 10 dígitos'
       ),
   }),
-  items: z.array(OrderItemSchema).min(1, 'Debe haber al menos un artículo'),
+  items: z.array(OrderItemSchema).min(1, 'Debe haber al menos un artículo').max(60),
   deliveryType: z.enum(DELIVERY_TYPES, {
     error: 'Tipo de entrega inválido',
   }),
   paymentMethod: z.enum(PAYMENT_METHODS, {
     error: 'Método de pago inválido',
   }),
-  couponCode: z.string().optional().nullable(),
-  deliveryAddress: z.string().optional().nullable(),
+  couponCode: z.string().trim().max(30).optional().nullable(),
+  deliveryCost: z.number().min(0).max(1_000_000).optional(),
+  deliveryAddress: z.string().trim().max(200).optional().nullable(),
 }).refine(
   (data) => {
     if (data.deliveryType === 'delivery') {
@@ -44,6 +53,16 @@ export const CreateOrderSchema = z.object({
     path: ['deliveryAddress'],
   }
 );
+
+const orderStatuses = z.array(z.enum(ORDER_STATUSES)).min(1).max(ORDER_STATUSES.length);
+
+export const ListOrdersSchema = z.object({
+  status: z.string().max(100).transform((value) => value.split(',').map((part) => part.trim())).pipe(orderStatuses).optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+  range: z.enum(DATE_RANGES).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
+});
 
 export const UpdateOrderStatusSchema = z.object({
   status: z.enum(ORDER_STATUSES, { error: 'Estado inválido' }),

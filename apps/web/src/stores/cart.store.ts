@@ -1,29 +1,30 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { CartItem, SelectedAddOn, Coupon, Addon } from '@/types';
+import { CartItem, SelectedAddOn, Coupon, Product, OpcionElegida, PaymentMethod } from '@/types';
+import { cartLineTotal } from '@/utils/product-pricing';
 
-function generateCartItemId(productId: string, addOns: SelectedAddOn[]): string {
-  if (!addOns || addOns.length === 0) return productId;
-  const sorted = [...addOns].sort((a, b) => a._id.localeCompare(b._id));
-  const parts = sorted.map((a) => `${a._id}:${a.quantity}`).join(',');
-  return `${productId}__${parts}`;
+function generateCartItemId(productId: string, addOns: SelectedAddOn[], ingredientes: OpcionElegida[] = []): string {
+  const extras = addOns.map((addon) => addon._id + ':' + addon.quantity).sort().join(',');
+  const options = ingredientes.map((option) => option.grupoId + ':' + option.ingredienteId + ':' + option.cantidad).sort().join(',');
+  return productId + (extras ? '__' + extras : '') + (options ? '__options:' + options : '');
 }
 
 interface CartState {
   items: CartItem[];
   deliveryType: 'pickup' | 'delivery' | null;
-  paymentMethod: 'cash' | 'debito' | 'credito' | 'transferencia' | null;
+  paymentMethod: PaymentMethod | null;
   coupon: Coupon | null;
   deliveryAddress: string;
   deliveryCoordinates: { lat: number; lng: number } | null;
   deliveryCost: number;
 
-  addToCart: (product: any, addOns: SelectedAddOn[]) => void;
+  addToCart: (product: Product, addOns: SelectedAddOn[], ingredientes?: OpcionElegida[]) => void;
   removeFromCart: (cartItemId: string) => void;
   updateCartItemAddOns: (oldCartItemId: string, newAddOns: SelectedAddOn[]) => void;
+  updateCartItemIngredientes: (id: string, ingredientes: OpcionElegida[], updatedProduct: Product) => void;
   clearCart: () => void;
   setDeliveryType: (t: 'pickup' | 'delivery') => void;
-  setPaymentMethod: (m: 'cash' | 'debito' | 'credito' | 'transferencia') => void;
+  setPaymentMethod: (m: PaymentMethod) => void;
   setCoupon: (c: Coupon) => void;
   clearCoupon: () => void;
   setDeliveryAddress: (a: string, c: { lat: number; lng: number }) => void;
@@ -35,8 +36,22 @@ interface CartState {
   getItemCount: () => number;
 }
 
-function getAddOns(item: any): SelectedAddOn[] {
-  return item.addOns ?? item.addons ?? [];
+function updateCartLine(items: CartItem[], id: string, changes: Partial<Pick<CartItem, 'addOns' | 'ingredientes' | 'price' | 'pizzaMitades'>>, split = false): CartItem[] {
+  const index = items.findIndex((item) => item.cartItemId === id);
+  if (index === -1) return items;
+  const item = items[index];
+  const updated = { ...item, ...changes };
+  updated.cartItemId = generateCartItemId(item._id, updated.addOns, updated.ingredientes);
+  if (updated.cartItemId === id) return items.map((entry, i) => i === index ? updated : entry);
+
+  const quantity = split ? 1 : item.quantity;
+  const other = items.find((entry) => entry.cartItemId === updated.cartItemId);
+  const next = [...items];
+  if (item.quantity > quantity) next[index] = { ...item, quantity: item.quantity - quantity };
+  else next.splice(index, 1);
+  if (other) return next.map((entry) => entry === other ? { ...updated, quantity: entry.quantity + quantity } : entry);
+  next.splice(index + (item.quantity > quantity ? 1 : 0), 0, { ...updated, quantity });
+  return next;
 }
 
 export const useCartStore = create<CartState>()(
@@ -50,24 +65,24 @@ export const useCartStore = create<CartState>()(
       deliveryCoordinates: null,
       deliveryCost: 0,
 
-      addToCart: (product: any, addOns: SelectedAddOn[]) => {
+      addToCart: (product, addOns, ingredientes = []) => {
         set((prev) => {
-          const id = generateCartItemId(product._id, addOns);
+          const id = generateCartItemId(product._id, addOns, ingredientes);
+          const maxStock = product.controlStock === true ? (product.stock ?? 0) : Infinity;
+          const currentUnits = prev.items.reduce((sum, item) => item._id === product._id ? sum + item.quantity : sum, 0);
+          if (currentUnits >= maxStock) return prev;
           const exists = prev.items.find((item) => item.cartItemId === id);
           if (exists) {
-            const maxStock = product.controlStock === true ? (product.stock ?? 0) : Infinity;
-            if (exists.quantity + 1 > maxStock) return prev;
             return {
               items: prev.items.map((item) =>
                 item.cartItemId === id ? { ...item, quantity: item.quantity + 1 } : item
               ),
             };
           }
-          if (product.controlStock === true && (product.stock ?? 0) <= 0) return prev;
           return {
             items: [
               ...prev.items,
-              { ...product, quantity: 1, addOns, cartItemId: id },
+              { ...product, quantity: 1, addOns, ingredientes, cartItemId: id },
             ],
           };
         });
@@ -88,65 +103,8 @@ export const useCartStore = create<CartState>()(
         });
       },
 
-      updateCartItemAddOns: (oldCartItemId: string, newAddOns: SelectedAddOn[]) => {
-        set((prev) => {
-          const item = prev.items.find((i) => i.cartItemId === oldCartItemId);
-          if (!item) return prev;
-
-          const newId = generateCartItemId(item._id, newAddOns);
-          const idx = prev.items.findIndex((i) => i.cartItemId === oldCartItemId);
-
-          // RAMA 1 — FUSIÓN: quitar TODOS los adicionales
-          if (newAddOns.length === 0) {
-            const plainIdx = prev.items.findIndex(
-              (i) =>
-                i.cartItemId === item._id &&
-                (!i.addOns || i.addOns.length === 0) &&
-                i.cartItemId !== oldCartItemId
-            );
-            if (plainIdx !== -1) {
-              const next = [...prev.items];
-              next[plainIdx] = { ...next[plainIdx], quantity: next[plainIdx].quantity + item.quantity };
-              next.splice(idx, 1);
-              return { items: next };
-            }
-            const next = [...prev.items];
-            next[idx] = { ...item, addOns: [], cartItemId: newId };
-            return { items: next };
-          }
-
-          // RAMA 2 — DIVISIÓN: ítem con quantity > 1, se personaliza 1 unidad
-          if (item.quantity > 1) {
-            const next = [...prev.items];
-            next[idx] = { ...item, quantity: item.quantity - 1, addOns: [], cartItemId: generateCartItemId(item._id, []) };
-            const personalized = { ...item, quantity: 1, addOns: newAddOns, cartItemId: newId };
-
-            const existingIdx = next.findIndex(
-              (i) => i.cartItemId === newId && i.cartItemId !== oldCartItemId
-            );
-            if (existingIdx !== -1) {
-              next[existingIdx] = { ...next[existingIdx], quantity: next[existingIdx].quantity + 1 };
-            } else {
-              next.splice(idx + 1, 0, personalized);
-            }
-            return { items: next };
-          }
-
-          // RAMA 3 — ACTUALIZACIÓN SIMPLE: quantity=1, cambiar adicionales
-          const existingIdx = prev.items.findIndex(
-            (i) => i.cartItemId === newId && i.cartItemId !== oldCartItemId
-          );
-          if (existingIdx !== -1) {
-            const next = [...prev.items];
-            next[existingIdx] = { ...next[existingIdx], quantity: next[existingIdx].quantity + 1 };
-            next.splice(idx, 1);
-            return { items: next };
-          }
-          const next = [...prev.items];
-          next[idx] = { ...item, addOns: newAddOns, cartItemId: newId };
-          return { items: next };
-        });
-      },
+      updateCartItemAddOns: (id, addOns) => set((state) => ({ items: updateCartLine(state.items, id, { addOns }, true) })),
+      updateCartItemIngredientes: (id, ingredientes, { price, pizzaMitades }) => set((state) => ({ items: updateCartLine(state.items, id, { ingredientes, price, pizzaMitades }) })),
 
       clearCart: () => set({ items: [], coupon: null, deliveryCost: 0, deliveryCoordinates: null, deliveryAddress: '', deliveryType: null, paymentMethod: null }),
       setDeliveryType: (t) => { set({ deliveryType: t }); if (t === 'pickup') get().clearDelivery(); },
@@ -157,36 +115,26 @@ export const useCartStore = create<CartState>()(
       setDeliveryCost: (c) => set({ deliveryCost: c }),
       clearDelivery: () => set({ deliveryAddress: '', deliveryCoordinates: null, deliveryCost: 0 }),
 
-      getSubtotal: () =>
-        get().items.reduce((sum, item: any) => {
-          const addOnsTotal = getAddOns(item).reduce((s: number, a: any) => s + a.price * (a.quantity || 1), 0);
-          return sum + item.price * item.quantity + addOnsTotal;
-        }, 0),
+      getSubtotal: () => get().items.reduce((sum, item) => sum + cartLineTotal(item), 0),
       getDiscount: () => (get().coupon ? (get().getSubtotal() * get().coupon!.discountPercent) / 100 : 0),
       getTotal: () => get().getSubtotal() - get().getDiscount() + get().deliveryCost,
       getItemCount: () => get().items.reduce((c, i) => c + i.quantity, 0),
     }),
     {
-      name: 'cheepers-cart',
-      version: 2,
-      skipHydration: true,
-      migrate: (persisted: any) => {
-        const raw = (persisted?.items || []).map((item: any) => {
-          const addOns = item.addOns ?? item.addons ?? [];
-          const cartItemId =
-            item.cartItemId ??
-            generateCartItemId(item.product?._id ?? item._id, addOns);
-          return { ...item, addOns, cartItemId };
-        });
-        const merged = new Map<string, any>();
-        for (const item of raw) {
-          if (merged.has(item.cartItemId)) {
-            merged.get(item.cartItemId).quantity += item.quantity || 1;
-          } else {
-            merged.set(item.cartItemId, { ...item });
-          }
+      name: 'la25-cart',
+      version: 3,
+      migrate: (persisted) => {
+        const saved = persisted as Partial<CartState> & { items?: (CartItem & { addons?: SelectedAddOn[] })[] } | undefined;
+        const merged = new Map<string, CartItem>();
+        for (const item of saved?.items ?? []) {
+          const legacy = item as CartItem & { addons?: SelectedAddOn[]; product?: Product };
+          const addOns = legacy.addOns ?? legacy.addons ?? [];
+          const cartItemId = legacy.cartItemId ?? generateCartItemId(legacy.product?._id ?? legacy._id, addOns, legacy.ingredientes);
+          const previous = merged.get(cartItemId);
+          merged.set(cartItemId, { ...legacy, addOns, cartItemId, quantity: (previous?.quantity ?? 0) + (item.quantity || 1) });
         }
-        return { ...persisted, items: [...merged.values()] };
+        const paymentMethod = String(saved?.paymentMethod) === 'transferencia' ? 'transfer' : saved?.paymentMethod;
+        return { ...saved, items: [...merged.values()], paymentMethod };
       },
     }
   )

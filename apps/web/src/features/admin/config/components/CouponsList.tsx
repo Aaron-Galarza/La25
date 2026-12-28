@@ -6,25 +6,21 @@ import { fetchAdminCoupons, toggleCouponActive, deleteCoupon } from '@/services/
 import { Coupon } from '@/types';
 
 interface CouponsListProps {
-  onLoaded?: (c: Coupon[]) => void;
+  revision: number;
 }
 
-export function CouponsList({ onLoaded }: CouponsListProps) {
+export function CouponsList({ revision }: CouponsListProps) {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchAdminCoupons();
-      setCoupons(data);
-      onLoaded?.(data);
-    } catch { setError('Error al cargar cupones'); }
-    setLoading(false);
-  };
-
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let active = true;
+    fetchAdminCoupons().then((data) => { if (active) setCoupons(data); })
+      .catch(() => { if (active) setError('Error al cargar cupones'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [revision]);
 
   const toggle = async (id: string | undefined) => {
     if (!id) return;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Ticket, Plus } from 'lucide-react';
+import { errorMessage } from '@/services/api';
 import { createCoupon } from '@/services/admin.service';
 import { Coupon } from '@/types';
 
@@ -49,11 +50,11 @@ export function CouponForm({ onCouponAdded }: CouponFormProps) {
       setDiscount(10);
       setValidDays([]);
       setValidPaymentMethods([]);
-    } catch (err: any) { setError(err.message || 'Error'); }
+    } catch (err) { setError(errorMessage(err, 'Error al crear el cupón')); }
     setLoading(false);
   };
 
-  const toggle = (arr: string[], setArr: any, key: string) => {
+  const toggle = (arr: string[], setArr: (next: string[]) => void, key: string) => {
     setArr(arr.includes(key) ? arr.filter((k) => k !== key) : [...arr, key]);
   };
 
@@ -64,18 +65,18 @@ export function CouponForm({ onCouponAdded }: CouponFormProps) {
       <div className="space-y-3">
         <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())}
           placeholder="DESCUENTO10" required disabled={loading} maxLength={20}
-          className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#D9383A] font-mono uppercase" />
+          className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:outline-none focus:border-brand font-mono uppercase" />
         <div>
           <label className="block text-xs font-semibold mb-1 text-[#212121]">Descuento (%)</label>
           <input type="number" min={1} max={100} value={discount} onChange={(e) => setDiscount(parseInt(e.target.value) || 1)}
-            required disabled={loading} className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#D9383A]" />
+            required disabled={loading} className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:outline-none focus:border-brand" />
         </div>
         <div>
           <label className="block text-xs font-semibold mb-1.5 text-[#212121]">Dias validos (opcional)</label>
           <div className="flex flex-wrap gap-1">
             {DAYS.map((d) => (
               <button type="button" key={d.key} onClick={() => toggle(validDays, setValidDays, d.key)}
-                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition ${validDays.includes(d.key) ? 'bg-[#D9383A] text-white' : 'bg-gray-100 text-[#757575] hover:bg-gray-200'}`}>
+                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition ${validDays.includes(d.key) ? 'bg-brand text-black' : 'bg-gray-100 text-[#757575] hover:bg-gray-200'}`}>
                 {d.label}
               </button>
             ))}
@@ -86,7 +87,7 @@ export function CouponForm({ onCouponAdded }: CouponFormProps) {
           <div className="flex gap-1">
             {PAYMENTS.map((p) => (
               <button type="button" key={p.key} onClick={() => toggle(validPaymentMethods, setValidPaymentMethods, p.key)}
-                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition ${validPaymentMethods.includes(p.key) ? 'bg-[#D9383A] text-white' : 'bg-gray-100 text-[#757575] hover:bg-gray-200'}`}>
+                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition ${validPaymentMethods.includes(p.key) ? 'bg-brand text-black' : 'bg-gray-100 text-[#757575] hover:bg-gray-200'}`}>
                 {p.label}
               </button>
             ))}
@@ -94,7 +95,7 @@ export function CouponForm({ onCouponAdded }: CouponFormProps) {
         </div>
       </div>
       <button type="submit" disabled={loading || !code}
-        className="w-full mt-4 bg-[#D9383A] text-white py-2 rounded-lg font-bold hover:bg-[#b52d2f] disabled:bg-gray-400 transition text-sm flex items-center justify-center gap-2">
+        className="w-full mt-4 bg-brand text-black py-2 rounded-lg font-bold hover:bg-brand-hover disabled:bg-gray-400 transition text-sm flex items-center justify-center gap-2">
         <Ticket size={16} /> {loading ? 'Creando...' : 'Crear cupon'}
       </button>
     </form>

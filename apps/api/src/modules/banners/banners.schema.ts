@@ -18,6 +18,7 @@ export const BannerCreateSchema = z.object({
   title: z.string().min(1, 'El título es requerido'),
   description: z.string().min(1, 'La descripción es requerida'),
   image: z.string().url('La imagen debe ser una URL válida'),
+  imageFit: z.enum(['cover', 'contain']).optional(),
   order: z.number().default(0),
   active: z.boolean().default(true),
   ctaText: ButtonTextSchema,

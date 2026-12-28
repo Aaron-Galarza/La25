@@ -27,8 +27,7 @@ app.use(cors({
 }));
 
 // Body parser
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '64kb' }));
 
 // Logger
 app.use(requestLogger);

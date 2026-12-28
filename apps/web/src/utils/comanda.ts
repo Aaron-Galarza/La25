@@ -1,23 +1,31 @@
-import { Order } from '@/types';
+import type { Order } from '@/types';
+import { formatCurrency, formatDate, formatTime } from './format';
 
-export function printComanda(order: Order, shippingCost?: number, discount?: number) {
-  const date = new Date(order.createdAt || '').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-  const time = new Date(order.createdAt || '').toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const escapeText = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function printComanda(order: Order) {
+  const date = formatDate(order.createdAt);
+  const time = formatTime(order.createdAt);
+  const shippingCost = order.deliveryCost ?? 0;
+  const discount = order.subtotal * order.discountPercent / 100;
 
   const type = order.deliveryType === 'delivery' ? 'Envio' : 'Retiro';
   const payment = order.paymentMethod === 'cash' ? 'Efectivo' : 'Transferencia';
 
   const products = order.items.map((item) => {
-    const adds = item.additionals?.map((a) => `<li style="margin:0;font-size:.9em">&#8627; ${a.name}</li>`).join('') || '';
-    return `<p style="margin:0;font-weight:bold"><strong>- ${item.title} x${item.quantity}</strong></p>${adds ? `<ul style="list-style:none;padding-left:15px;margin:5px 0">${adds}</ul>` : ''}`;
+    const adds = item.additionals?.map((a) => `<li style="margin:0;font-size:.9em">&#8627; ${escapeText(a.name)}</li>`).join('') || '';
+    const options = (item.ingredientes || []).map(({ grupoNombre, ingredienteNombre, cantidad }) =>
+      '<li style="margin:0;font-size:.9em">' + escapeText(grupoNombre) + ': ' + escapeText(ingredienteNombre) + ' ×' + cantidad + '</li>'
+    ).join('');
+    const detail = options + adds;
+    return `<p style="margin:0;font-weight:bold"><strong>- ${escapeText(item.title)} x${item.quantity}</strong></p>${detail ? `<ul style="list-style:none;padding-left:15px;margin:5px 0">${detail}</ul>` : ''}`;
   }).join('');
 
   const address = order.deliveryType === 'delivery' && order.delivery?.address
-    ? `<p style="margin:5px 0"><strong>Direccion:</strong> ${order.delivery.address}</p>` : '';
+    ? `<p style="margin:5px 0"><strong>Direccion:</strong> ${escapeText(order.delivery.address)}</p>` : '';
 
-  const discountHtml = discount ? `<p style="font-size:1.1em;font-weight:bold">Descuento: <strong>-$${discount.toLocaleString('es-AR')}</strong></p>` : '';
-  const envioHtml = shippingCost ? `<p style="font-size:1.1em;font-weight:bold">Envio: <strong>$${shippingCost.toLocaleString('es-AR')}</strong></p>` : '';
-  const totalFinal = (order.total ?? 0) - (discount ?? 0) + (shippingCost ?? 0);
+  const discountHtml = discount ? `<p style="font-size:1.1em;font-weight:bold">Descuento: <strong>-${formatCurrency(discount)}</strong></p>` : '';
+  const envioHtml = shippingCost ? `<p style="font-size:1.1em;font-weight:bold">Envío: <strong>${formatCurrency(shippingCost)}</strong></p>` : '';
 
   const html = `<!DOCTYPE html><html><head><title>Comanda</title><style>
     body{font-family:'Courier New',monospace;font-size:14px;line-height:1.2;margin:0;padding:10px}
@@ -26,13 +34,13 @@ export function printComanda(order: Order, shippingCost?: number, discount?: num
     .sep{border-top:1px dashed #000;margin:10px 0}
     .details p{margin:5px 0;font-size:1.1em;font-weight:bold}
     </style></head><body><div class="ticket">
-    <div style="text-align:center"><h3>CHEEPERS</h3></div>
+    <div style="text-align:center"><h3>LA25</h3></div>
     <div class="sep"></div>
     <div class="details">
       <p><strong>Fecha:</strong> ${date} | <strong>Hora:</strong> ${time}</p>
       <p><strong>Tipo:</strong> ${type}</p>
-      <p><strong>Cliente:</strong> ${order.customer.name}</p>
-      <p><strong>Telefono:</strong> ${order.customer.phone}</p>
+      <p><strong>Cliente:</strong> ${escapeText(order.customer.name)}</p>
+      <p><strong>Telefono:</strong> ${escapeText(order.customer.phone)}</p>
       ${address}
     </div>
     <div class="sep"></div>
@@ -40,10 +48,10 @@ export function printComanda(order: Order, shippingCost?: number, discount?: num
     <div class="sep"></div>
     <div style="text-align:right">
       <p style="font-size:1.1em;font-weight:bold"><strong>Pago:</strong> ${payment}</p>
-      <p style="font-size:1.1em;font-weight:bold">Subtotal: <strong>$${order.total?.toLocaleString('es-AR') ?? '0'}</strong></p>
+      <p style="font-size:1.1em;font-weight:bold">Subtotal: <strong>${formatCurrency(order.subtotal)}</strong></p>
       ${discountHtml}
       ${envioHtml}
-      <p style="font-size:1.2em"><strong>TOTAL: $${totalFinal.toLocaleString('es-AR')}</strong></p>
+      <p style="font-size:1.2em"><strong>TOTAL: ${formatCurrency(order.total)}</strong></p>
     </div>
   </div></body></html>`;
 

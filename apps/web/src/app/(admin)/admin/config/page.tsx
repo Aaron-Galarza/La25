@@ -6,10 +6,9 @@ import { ScheduleConfig } from '@/features/admin/config/components/ScheduleConfi
 import { BannersManager } from '@/features/admin/config/components/BannersManager';
 import { CouponForm } from '@/features/admin/config/components/CouponForm';
 import { CouponsList } from '@/features/admin/config/components/CouponsList';
-import { Coupon } from '@/types';
 
 export default function ConfigPage() {
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [couponRevision, refreshCoupons] = useState(0);
 
   return (
     <div className="cart-bg min-h-screen p-4 pb-8">
@@ -21,8 +20,8 @@ export default function ConfigPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           <ScheduleConfig />
           <BannersManager />
-          <CouponForm onCouponAdded={(c) => setCoupons([c, ...coupons])} />
-          <CouponsList onLoaded={setCoupons} />
+          <CouponForm onCouponAdded={() => refreshCoupons((revision) => revision + 1)} />
+          <CouponsList revision={couponRevision} />
         </div>
       </div>
     </div>

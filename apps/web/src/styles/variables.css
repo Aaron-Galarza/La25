@@ -1,7 +1,5 @@
 :root {
-  --color-primary-red: #D9383A;
-  --color-accent-yellow: #F9A825;
-  --color-text-dark: #212121;
-  --color-bg-cream: #FFF9EE;
+  --color-text-dark: #161616;
+  --color-bg-cream: #f7f6f0;
   --radius-full: 9999px;
 }

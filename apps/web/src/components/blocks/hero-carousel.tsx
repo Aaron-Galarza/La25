@@ -4,12 +4,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { cloudinaryUrl } from '@/utils/imageUrl';
 
 interface HeroSlide {
   title: string;
   text: string;
   image: string;
+  imageFit?: 'cover' | 'contain';
   cta: string;
   ctaHref: string;
 }
@@ -39,11 +39,12 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const goPrev = useCallback(() => goTo(current - 1), [current, goTo]);
 
   useEffect(() => {
+    if (totalSlides < 2) return;
     intervalRef.current = setInterval(goNext, 6000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [goNext]);
+  }, [goNext, totalSlides]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
@@ -59,13 +60,16 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
   return (
     <section
-      className="relative mx-auto mt-4 mb-20 flex min-h-[500px] w-full max-w-[1200px] items-center justify-center overflow-hidden rounded-[70px] bg-[#FFF8E1] shadow-[0_5px_20px_rgba(0,0,0,0.08)] max-md:mt-8 max-md:mb-12 max-md:min-h-[480px] max-md:rounded-[30px] max-md:pb-24 touch-pan-y"
+      aria-label="Menú de La25"
+      aria-roledescription="carrusel"
+      className="relative mx-auto mt-4 mb-20 flex min-h-[500px] w-full max-w-[1200px] items-center justify-center overflow-hidden rounded-[70px] bg-brand-soft shadow-[0_5px_20px_rgba(0,0,0,0.08)] max-md:mt-8 max-md:mb-12 max-md:min-h-[480px] max-md:rounded-[30px] max-md:pb-24 touch-pan-y"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
       {slides.map((slide, index) => (
         <div
           key={index}
+          aria-hidden={index !== current}
           className={cn(
             'absolute inset-0 flex items-center justify-around px-[43px] max-md:flex-col max-md:justify-center max-md:gap-3 max-md:px-4',
             index === current
@@ -76,26 +80,26 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         >
           <div className="relative h-[350px] w-full max-w-[550px] max-md:h-[220px] max-md:w-[95%] max-md:max-w-none">
             <Image
-              src={cloudinaryUrl(slide.image, 1000)}
+              src={slide.image}
+              unoptimized={/\.gif(?:[?#]|$)/i.test(slide.image) || !slide.image.startsWith('https://res.cloudinary.com/')}
               alt={slide.title}
               fill
-              priority={index === 0}
-              loading={index === 0 ? 'eager' : 'lazy'}
+              preload={index === 0}
               sizes="(max-width: 640px) 90vw, 550px"
-              className="rounded-2xl object-cover shadow-[0_10px_15px_rgba(0,0,0,0.1),0_4px_6px_rgba(0,0,0,0.05)]"
+              className={cn('rounded-2xl shadow-[0_10px_15px_rgba(0,0,0,0.1),0_4px_6px_rgba(0,0,0,0.05)]', slide.imageFit === 'contain' ? 'object-contain' : 'object-cover')}
             />
           </div>
 
           <div className="flex max-w-[500px] flex-col items-start max-md:items-center max-md:text-center">
-            <h2 className="font-['Oswald'] text-4xl sm:text-5xl md:text-[4rem] font-bold uppercase leading-[1.1] tracking-wide text-[#e53e3e] max-md:text-3xl line-clamp-3">
+            <h2 className="font-[var(--font-oswald)] text-4xl sm:text-5xl md:text-[4rem] font-bold uppercase leading-[1.1] tracking-wide text-brand-ink max-md:text-3xl line-clamp-3">
               {slide.title}
             </h2>
-            <p className="font-['Open_Sans'] text-lg sm:text-xl text-[#2d3748] max-md:text-base line-clamp-3">
+            <p className="font-[var(--font-open-sans)] text-lg sm:text-xl text-[#2d3748] max-md:text-base line-clamp-3">
               {slide.text}
             </p>
             <a
               href={slide.ctaHref}
-              className="mt-6 inline-block rounded-full border-2 border-[#c53030] bg-transparent px-8 py-3 font-['Oswald'] text-[1.3em] font-semibold uppercase tracking-wider text-[#c53030] transition-all duration-300 ease-in-out hover:-translate-y-[2px] hover:bg-[#c53030] hover:text-white max-md:px-6 max-md:py-2 max-md:text-base"
+              className="mt-6 inline-block rounded-full border-2 border-brand-ink bg-transparent px-8 py-3 font-[var(--font-oswald)] text-[1.3em] font-semibold uppercase tracking-wider text-brand-ink transition-all duration-300 ease-in-out hover:-translate-y-[2px] hover:bg-brand hover:text-black max-md:px-6 max-md:py-2 max-md:text-base"
             >
               {slide.cta}
             </a>
@@ -105,15 +109,15 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
       <button
         onClick={goPrev}
-        className="absolute left-2 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 text-[#c53030] shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition-colors hover:bg-white max-md:hidden"
-        aria-label="Slide anterior"
+        className="absolute left-2 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition-colors hover:bg-white max-md:hidden"
+        aria-label="Banner anterior"
       >
         <ChevronLeft size={24} />
       </button>
       <button
         onClick={goNext}
-        className="absolute right-2 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 text-[#c53030] shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition-colors hover:bg-white max-md:hidden"
-        aria-label="Slide siguiente"
+        className="absolute right-2 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)] transition-colors hover:bg-white max-md:hidden"
+        aria-label="Banner siguiente"
       >
         <ChevronRight size={24} />
       </button>
@@ -124,13 +128,13 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             key={index}
             onClick={() => goTo(index)}
             className="flex h-8 w-8 items-center justify-center md:h-12 md:w-12"
-            aria-label={`Ir al slide ${index + 1}`}
+            aria-label={`Ir al banner ${index + 1}`}
           >
             <span
               className={cn(
                 'block rounded-full transition-all duration-300',
                 index === current
-                  ? 'h-2 w-2 scale-125 bg-[#e53e3e] shadow-[0_0_0_4px_rgba(229,62,62,0.2)] md:h-3 md:w-3'
+                  ? 'h-2 w-2 scale-125 bg-brand shadow-[0_0_0_4px_rgba(0,0,0,0.2)] md:h-3 md:w-3'
                   : 'h-2 w-2 bg-[rgba(0,0,0,0.3)] hover:bg-[rgba(0,0,0,0.5)] md:h-3 md:w-3'
               )}
             />

@@ -14,11 +14,11 @@ interface OwnerOnlyProps {
 export function OwnerOnly({ children, fallbackPath = '/admin' }: OwnerOnlyProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const role = useAuthStore((s) => s.getRole());
+  const role = useAuthStore((s) => s.user?.role ?? null);
   const { showError } = useToast();
 
   useEffect(() => {
-    if (role !== 'owner') {
+    if (useAuthStore.getState().user?.role !== 'owner') {
       showError('Solo owner tiene permitido ver esta pantalla');
       router.push(fallbackPath);
     }

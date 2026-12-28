@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand: #fff000;
+  --color-brand-hover: #e6d800;
+  --color-brand-ink: #625900;
+  --color-brand-soft: #fffbd5;
+}
+
 @layer utilities {
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(20px); }
@@ -18,11 +25,15 @@
 }
 
 .cart-bg {
-  background-color: #FFF9EE;
+  background-color: var(--color-bg-cream);
   background-image:
-    radial-gradient(circle at 25% 25%, rgba(217, 56, 58, 0.03) 1px, transparent 1px),
-    radial-gradient(circle at 75% 75%, rgba(249, 168, 37, 0.03) 1px, transparent 1px);
+    radial-gradient(circle at 25% 25%, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 75% 75%, rgba(98, 89, 0, 0.05) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+.menu-backdrop {
+  background: linear-gradient(rgba(255, 255, 255, 0.93), rgba(255, 255, 255, 0.93)), url('/logo.png') center / min(78vw, 640px) no-repeat fixed, var(--color-bg-cream);
 }
 
 @layer base {
@@ -32,12 +43,11 @@
     color: var(--color-text-dark);
   }
   input, select, textarea {
-    color: #212121;
+    color: #161616;
     background-color: #fff;
   }
 }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--color-bg-cream); }
-::-webkit-scrollbar-thumb { background: var(--color-primary-red); border-radius: var(--radius-full); }
-::-webkit-scrollbar-thumb:hover { background: var(--color-accent-yellow); }
+::-webkit-scrollbar-thumb { background: var(--color-brand-ink); border-radius: var(--radius-full); }

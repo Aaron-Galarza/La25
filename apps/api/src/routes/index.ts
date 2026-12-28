@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import usersRoutes from '../modules/users/users.routes';
 import productsRoutes from '../modules/products/products.routes';
+import optionsRoutes from '../modules/options/options.routes';
+import optionGroupsRoutes from '../modules/option-groups/optionGroups.routes';
 import categoriesRoutes from '../modules/categories/categories.routes';
 import additionalsRoutes from '../modules/additionals/additionals.routes';
 import ordersRoutes from '../modules/orders/orders.routes';
@@ -14,6 +16,8 @@ const router = Router();
 
 router.use('/users', usersRoutes);
 router.use('/products', productsRoutes);
+router.use('/options', optionsRoutes);
+router.use('/option-groups', optionGroupsRoutes);
 router.use('/categories', categoriesRoutes);
 router.use('/additionals', additionalsRoutes);
 router.use('/orders', ordersRoutes);

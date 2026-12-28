@@ -1,21 +1,16 @@
-import { Request, Response, NextFunction } from 'express';
-import { ZodSchema } from 'zod';
+import type { RequestHandler } from 'express';
+import type { ZodType } from 'zod';
+import { sendError } from '../utils/response';
 
-export function validateRequest(schema: ZodSchema) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const validated = schema.parse(req.body);
-      req.body = validated;
-      next();
-    } catch (error: any) {
-      const firstError = error.issues?.[0] ?? error.errors?.[0];
-      const message = firstError?.message || 'Validación fallida';
-      const path = firstError?.path?.[0] ? ` (${firstError.path[0]})` : '';
-
-      res.status(400).json({
-        success: false,
-        error: `${message}${path}`,
-      });
+export function validateRequest(schema: ZodType): RequestHandler {
+  return (req, res, next) => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      const path = issue?.path.map(String).join('.');
+      return sendError(res, (issue?.message ?? 'Validación fallida') + (path ? ' (' + path + ')' : ''), 400);
     }
+    req.body = result.data;
+    next();
   };
 }

@@ -1,15 +1,17 @@
 'use client';
 
+import type { CartItem, Coupon } from '@/types';
 import { useCartStore } from '@/stores/cart.store';
+import { OrderIngredients } from '@/components/common/OrderIngredients';
 import { formatCurrency } from '@/utils/format';
 
 interface ComandaPreviewProps {
-  items: any[];
+  items: CartItem[];
   subtotal: number;
   name: string;
   phone: string;
   shippingCost: string;
-  appliedCoupon: any;
+  appliedCoupon: Coupon | null;
   onShippingChange: (value: string) => void;
 }
 
@@ -24,7 +26,7 @@ export function ComandaPreview({ items, subtotal, name, phone, shippingCost, app
 
   return (
     <div className="hidden md:flex flex-col bg-gray-50 rounded-lg overflow-y-auto border font-mono text-xs">
-      <div className="text-center font-bold text-sm py-2 border-b bg-white">CHEEPERS</div>
+      <div className="text-center font-bold text-sm py-2 border-b bg-white">LA25</div>
       <div className="p-3 space-y-2 flex-1">
         <div className="space-y-1">
           <p><strong>Cliente:</strong> {name || '---'}</p>
@@ -36,10 +38,11 @@ export function ComandaPreview({ items, subtotal, name, phone, shippingCost, app
           <p><strong>Pago:</strong> {holdPay === 'cash' ? 'Efectivo' : 'Transferencia'}</p>
         </div>
         <div className="border-t pt-2">
-          {items.map((item: any) => (
+          {items.map((item) => (
             <div key={item.cartItemId} className="mb-1">
               <p className="font-semibold">{item.quantity}x {item.title || item.name}</p>
-              {(item.addOns || []).map((a: any) => (
+              <OrderIngredients options={item.ingredientes} />
+              {(item.addOns || []).map((a) => (
                 <p key={a._id} className="text-[10px] ml-3 text-[#757575]">+ {a.name}</p>
               ))}
             </div>

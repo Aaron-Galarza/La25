@@ -2,8 +2,10 @@
 
 import { memo } from 'react';
 import { Order } from '@/types';
+import { OrderIngredients } from '@/components/common/OrderIngredients';
 import { formatCurrency } from '@/utils/format';
 import { ChefHat, Check, Truck, ArrowLeft, Clock, Printer, User, Phone, Package, DollarSign } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { printComanda } from '@/utils/comanda';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -18,7 +20,7 @@ const STATUS_LABELS: Record<string, string> = {
   ready: 'LISTO',
 };
 
-const NEXT: Record<string, { label: string; status: string; Icon: any; cls: string }[]> = {
+const NEXT: Record<string, { label: string; status: string; Icon: LucideIcon; cls: string }[]> = {
   pending: [{ label: 'Preparar', status: 'preparing', Icon: ChefHat, cls: 'bg-yellow-600 hover:bg-yellow-700' }],
   preparing: [
     { label: 'Listo', status: 'ready', Icon: Check, cls: 'bg-green-600 hover:bg-green-700' },
@@ -74,9 +76,10 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange }: Orde
         {order.items.map((item, i) => (
           <div key={i} className="mb-1.5">
             <p className="text-sm font-bold text-[#212121] flex items-center gap-1">
-              <Package size={14} className="text-[#D9383A]" />
+              <Package size={14} className="text-brand-ink" />
               {item.quantity}x {item.title}
             </p>
+              <OrderIngredients options={item.ingredientes} />
             {item.additionals?.map((a, j) => (
               <p key={j} className="text-xs ml-5 text-[#757575] font-medium">+ {a.name}</p>
             ))}
@@ -87,7 +90,7 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange }: Orde
       {/* Price + Delivery */}
       <div className="flex justify-between items-end">
         <div>
-          <p className="text-lg font-extrabold text-[#D9383A] flex items-center gap-1">
+          <p className="text-lg font-extrabold text-brand-ink flex items-center gap-1">
             <DollarSign size={16} /> {formatCurrency(order.total)}
           </p>
           <p className="text-[10px] text-[#757575]">

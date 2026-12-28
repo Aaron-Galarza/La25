@@ -3,15 +3,20 @@ import { WEEKDAY_NAMES } from '../../constants';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+export const DayRangeSchema = z.object({
+  open: z.string().regex(TIME_REGEX, 'Formato de hora inválido (HH:MM)'),
+  close: z.string().regex(TIME_REGEX, 'Formato de hora inválido (HH:MM)'),
+}).refine(({ open, close }) => open !== close, 'La apertura y el cierre deben ser distintos');
+
 export const DayScheduleSchema = z.object({
   day: z.enum(WEEKDAY_NAMES, { error: 'Día inválido' }),
-  openTime: z.string().regex(TIME_REGEX, 'Formato de hora inválido (HH:MM)'),
-  closeTime: z.string().regex(TIME_REGEX, 'Formato de hora inválido (HH:MM)'),
   isStoreOpen: z.boolean(),
-});
+  ranges: z.array(DayRangeSchema).default([]),
+}).refine(({ isStoreOpen, ranges }) => isStoreOpen ? ranges.length > 0 : ranges.length === 0, 'Los días abiertos deben tener al menos un turno y los días cerrados, ninguno');
 
 export const UpdateScheduleSchema = z.object({
-  dailySchedule: z.array(DayScheduleSchema).min(1, 'El horario debe tener al menos un día'),
+  dailySchedule: z.array(DayScheduleSchema).min(1, 'El horario debe tener al menos un día').max(7)
+    .refine((days) => new Set(days.map(({ day }) => day)).size === days.length, 'Hay días repetidos'),
 });
 
 export const UpdateEmergencyMessageSchema = z.object({

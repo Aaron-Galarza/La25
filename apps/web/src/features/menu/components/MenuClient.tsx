@@ -1,21 +1,15 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import Image from 'next/image';
-import { Product, Category } from '@/types';
+import { Product, Category, OpcionElegida } from '@/types';
 import { useMenu } from '@/hooks/useMenu';
 import { useCartStore } from '@/stores/cart.store';
 import { CategoryFilter } from '@/features/menu/components/CategoryFilter';
 import { SearchBar } from '@/components/common/SearchBar';
 import { ProductCardSkeleton } from '@/features/menu/components/ProductCardSkeleton';
 import { FeaturedBanner } from '@/features/menu/components/FeaturedBanner';
+import { ProductConfigurator } from './ProductConfigurator';
 import { MenuSection } from '@/components/blocks/menu-section';
-import { cloudinaryUrl } from '@/utils/imageUrl';
-
-const FONDO_URL = cloudinaryUrl(
-  'https://res.cloudinary.com/dwqxdensk/image/upload/v1785372509/fondo_r3yhjq.webp',
-  1600
-);
 
 function getCategoryName(cat: unknown): string {
   if (typeof cat === 'string') return cat;
@@ -34,6 +28,7 @@ export function MenuClient({ initialProducts, initialCategories }: MenuClientPro
     categories: initialCategories,
   });
   const addToCart = useCartStore((s) => s.addToCart);
+  const [configuring, setConfiguring] = useState<Product | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,7 +37,16 @@ export function MenuClient({ initialProducts, initialCategories }: MenuClientPro
 
   const firstProductId = products.length > 0 ? String(products[0]._id) : undefined;
 
-  const onClick = useCallback((p: Product) => { addToCart(p, []); setAddedId(p._id); setTimeout(() => setAddedId(null), 800); }, [addToCart]);
+  const addProduct = useCallback((product: Product, options: OpcionElegida[] = []) => {
+    addToCart(product, [], options);
+    setAddedId(product._id);
+    setTimeout(() => setAddedId(null), 800);
+  }, [addToCart]);
+
+  const onClick = useCallback((product: Product) => {
+    if (product.tipoProducto === 'configurable') setConfiguring(product);
+    else addProduct(product);
+  }, [addProduct]);
 
   const grouped = useMemo(() => {
     if (selectedCategory) return null;
@@ -56,11 +60,8 @@ export function MenuClient({ initialProducts, initialCategories }: MenuClientPro
   }, [products, selectedCategory, categories]);
 
   return (
-    <div className="relative min-h-screen font-[var(--font-open-sans)]">
-      <div className="fixed inset-0 -z-10">
-        <Image src={FONDO_URL} alt="" fill sizes="100vw" aria-hidden className="object-cover object-center" />
-      </div>
-      <div className="absolute inset-0 bg-white/70" />
+    <div className="relative min-h-screen menu-backdrop font-[var(--font-open-sans)]">
+      {configuring && <ProductConfigurator key={configuring._id} product={configuring} onConfirm={addProduct} onClose={() => setConfiguring(null)} />}
       <div className="relative z-10">
       <div className="sticky top-[70px] z-30 md:top-[100px]">
         <SearchBar value={searchQuery} onChange={setSearch} />
@@ -76,7 +77,7 @@ export function MenuClient({ initialProducts, initialCategories }: MenuClientPro
       ) : error ? (
         <div className="flex min-h-96 flex-col items-center justify-center p-8 text-center">
           <p className="mb-4 text-lg font-semibold text-[#2d3748]">{error}</p>
-          <button onClick={() => window.location.reload()} className="rounded-full bg-[#D9383A] px-6 py-2 text-white transition hover:bg-[#b52d2f]">Reintentar</button>
+          <button onClick={() => window.location.reload()} className="rounded-full bg-brand px-6 py-2 text-black transition hover:bg-brand-hover">Reintentar</button>
         </div>
       ) : products.length === 0 ? (
         <div className="flex min-h-96 items-center justify-center p-8 text-center">
@@ -85,12 +86,12 @@ export function MenuClient({ initialProducts, initialCategories }: MenuClientPro
       ) : grouped ? (
         <div className="pt-2 md:pt-4">
           {grouped.map(([catName, catProducts]) => (
-            <MenuSection key={catName} category={catName} products={catProducts} addedId={addedId} priorityId={firstProductId} />
+            <MenuSection key={catName} category={catName} products={catProducts} addedId={addedId} priorityId={firstProductId} onAdd={onClick} />
           ))}
         </div>
       ) : (
         <div className="pt-2 md:pt-4">
-          <MenuSection category={selectedCategory ?? ''} products={products} addedId={addedId} priorityId={firstProductId} />
+          <MenuSection category={selectedCategory ?? ''} products={products} addedId={addedId} priorityId={firstProductId} onAdd={onClick} />
         </div>
       )}
       </div>

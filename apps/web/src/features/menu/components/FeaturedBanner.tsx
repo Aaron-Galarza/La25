@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Flame } from 'lucide-react';
 import { Product } from '@/types';
 import { ProductCard } from '@/components/ui/ProductCard';
@@ -15,16 +14,6 @@ export function FeaturedBanner({
   onProductClick,
 }: FeaturedBannerProps) {
   const featured = products.filter((p) => p.featured);
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  useEffect(() => {
-    if (featured.length === 0) return;
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % featured.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [featured.length]);
-
   if (featured.length === 0) return null;
 
   return (

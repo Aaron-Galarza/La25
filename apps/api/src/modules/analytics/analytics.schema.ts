@@ -9,7 +9,7 @@ export const GetStatsQuerySchema = z
     from: dateStringSchema.optional(),
     to: dateStringSchema.optional(),
   })
-  .refine((data) => !!data.range || (!!data.from && !!data.to), {
+  .refine((data) => Boolean(data.range || (!data.from && !data.to) || (data.from && data.to)), {
     message: "Debe indicar 'range' o el par 'from'/'to'",
   });
 

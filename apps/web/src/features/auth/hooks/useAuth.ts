@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { authService, LoginResponse } from '@/services/auth.service';
+import { authService } from '@/services/auth.service';
+import { errorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/auth.store';
 
 export function useAuth() {
@@ -19,8 +20,8 @@ export function useAuth() {
       const { token, user } = await authService.login(email, password);
       login(token, user);
       router.push('/admin');
-    } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Error al iniciar sesion');
+    } catch (err) {
+      setError(errorMessage(err, 'Error al iniciar sesión'));
     } finally {
       setLoading(false);
     }

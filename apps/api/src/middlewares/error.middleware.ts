@@ -1,44 +1,29 @@
-import { Request, Response, NextFunction } from 'express';
+import type { ErrorRequestHandler } from 'express';
+import mongoose from 'mongoose';
 import { AppError } from '../utils/appError';
+import { sendError } from '../utils/response';
 
-export const errorHandler = (
-  err: Error | AppError,
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  const isOperational = err instanceof AppError;
-  const statusCode = isOperational ? err.statusCode : 500;
-  let message = isOperational ? err.message : 'Error interno del servidor';
-  let details: any = null;
-
-  // Los errores internos se loguean completos pero nunca se exponen al cliente
-  if (!isOperational) {
-    console.error(`[ERROR INTERNO] ${req.method} ${req.originalUrl}:`, err);
-  } else {
-    console.error(`[ERROR] ${statusCode}: ${message}`);
+export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error instanceof AppError) {
+    sendError(res, error.message, error.statusCode);
+    return;
   }
 
-  if (err.name === 'MongoError' || err.name === 'MongoServerError') {
-    const mongoErr = err as any;
-    if (mongoErr.code === 11000) {
-      const field = Object.keys(mongoErr.keyPattern)[0];
-      message = `El campo '${field}' ya existe`;
-      details = { field, code: 'DUPLICATE_KEY' };
-    } else if (mongoErr.code === 121) {
-      message = 'El documento no cumple con el esquema validado';
-      details = { code: 'DOCUMENT_VALIDATION_FAILED' };
-    }
+  if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+    sendError(res, 'Ya existe un registro con esos datos', 409);
+    return;
+  }
+  if (error instanceof mongoose.Error.CastError || error instanceof mongoose.Error.ValidationError) {
+    sendError(res, 'Los datos enviados no son válidos', 400);
+    return;
   }
 
-  const response: any = {
-    success: false,
-    error: message,
-  };
-
-  if (details) {
-    response.details = details;
+  const status = error instanceof Error && 'status' in error ? error.status : null;
+  if (status === 400 || status === 413 || status === 415) {
+    sendError(res, status === 413 ? 'Solicitud demasiado grande' : 'El cuerpo de la solicitud no es válido', status);
+    return;
   }
-
-  res.status(statusCode).json(response);
+  console.error('[API]', req.method, req.path, error instanceof Error ? error.name : 'Error desconocido');
+  sendError(res, 'Error interno del servidor', 500);
 };

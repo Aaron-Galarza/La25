@@ -1,34 +1,32 @@
 import { cn } from '@/utils/cn';
-import { WhatsappIcon } from '@/components/ui/icons';
-import { WHATSAPP_URL } from '@/utils/constants';
+import { Phone } from 'lucide-react';
+import { BUSINESS_PHONE_LINK } from '@/utils/constants';
 
 export function CTASection({ className = '' }: { className?: string }) {
   return (
     <section
       className={cn('mx-auto mb-20 max-w-[1200px] px-4 text-center', className)}
     >
-      <div className="rounded-3xl bg-[#c53030] px-8 py-16 text-white shadow-[0_10px_15px_rgba(197,48,48,0.3)]">
-        <h2 className="mb-4 font-['Montserrat'] text-[2.5em] font-extrabold max-md:text-[1.8em]">
+      <div className="rounded-3xl bg-brand px-8 py-16 text-black shadow-[0_10px_15px_rgba(0,0,0,0.3)]">
+        <h2 className="mb-4 font-[var(--font-montserrat)] text-[2.5em] font-extrabold max-md:text-[1.8em]">
           ¿Listo para pedir?
         </h2>
-        <p className="mb-8 font-['Open_Sans'] text-[1.2em] text-white/90 max-md:text-base">
-          Hacé tu pedido ahora y recibilo en la puerta de tu casa.
+        <p className="mb-8 font-[var(--font-open-sans)] text-[1.2em] text-black/90 max-md:text-base">
+          Hacé tu pedido para delivery o retiro en el local.
         </p>
         <div className="flex flex-wrap justify-center gap-4">
           <a
             href="/menu"
-            className="inline-block rounded-full border-2 border-white bg-transparent px-8 py-4 font-['Montserrat'] text-lg font-bold uppercase text-white transition-all duration-300 hover:-translate-y-[2px] hover:bg-white hover:text-[#c53030]"
+            className="inline-block rounded-full border-2 border-black bg-transparent px-8 py-4 font-[var(--font-montserrat)] text-lg font-bold uppercase text-black transition-all duration-300 hover:-translate-y-[2px] hover:bg-black hover:text-brand"
           >
             Ver Menú
           </a>
           <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border-2 border-white bg-transparent px-8 py-4 font-['Montserrat'] text-lg font-bold uppercase text-white transition-all duration-300 hover:-translate-y-[2px] hover:bg-white hover:text-[#c53030]"
+            href={BUSINESS_PHONE_LINK}
+            className="inline-flex items-center gap-2 rounded-full border-2 border-black bg-transparent px-8 py-4 font-[var(--font-montserrat)] text-lg font-bold uppercase text-black transition-all duration-300 hover:-translate-y-[2px] hover:bg-black hover:text-brand"
           >
-            <WhatsappIcon className="h-5 w-5" />
-            WhatsApp
+            <Phone className="h-5 w-5" />
+            Llamar
           </a>
         </div>
       </div>

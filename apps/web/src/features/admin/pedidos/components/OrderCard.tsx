@@ -2,6 +2,8 @@
 
 import { useState, memo } from 'react';
 import { Order } from '@/types';
+import { OrderIngredients } from '@/components/common/OrderIngredients';
+import { errorMessage } from '@/services/api';
 import { formatCurrency } from '@/utils/format';
 import { Calendar, User, Phone, Package, CreditCard, Printer } from 'lucide-react';
 import { printComanda } from '@/utils/comanda';
@@ -15,12 +17,12 @@ function formatWhatsApp(phone: string, order: Order): string {
     return `- ${i.title}${i.quantity > 1 ? ` x${i.quantity}` : ''}${hasAdds ? ' %2Badicionales' : ''}`;
   }).join('%0A');
   const total = `$${order.total?.toLocaleString('es-AR')}`;
-  const msg = `Hola ${order.customer.name}!%0A%0ATu pedido en CHEEPERS:%0A%0A${items}%0A%0ATotal: ${total}%0AEstado: En preparacion%0A%0ARecibimos tu pedido, algun detalle mas que desees agregar?`;
+  const msg = `Hola ${order.customer.name}!%0A%0ATu pedido en LA25:%0A%0A${items}%0A%0ATotal: ${total}%0AEstado: En preparacion%0A%0ARecibimos tu pedido, algun detalle mas que desees agregar?`;
   return `https://wa.me/${base}?text=${msg}`;
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'text-[#D9383A]',
+  pending: 'text-brand-ink',
   'preparing': 'text-yellow-600',
   ready: 'text-blue-600',
   delivered: 'text-green-600',
@@ -46,6 +48,7 @@ interface OrderCardProps {
 export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpdating }: OrderCardProps) {
   const [confirmDelivered, setConfirmDelivered] = useState(false);
   const [showShipping, setShowShipping] = useState(false);
+  const [shippingError, setShippingError] = useState('');
   const [shippingCost, setShippingCost] = useState('');
 
   const handleStatusChange = (newStatus: string) => {
@@ -66,6 +69,8 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpda
 
   const handlePrint = () => {
     if (order.deliveryType === 'delivery') {
+      setShippingError('');
+      setShippingCost(String(order.deliveryCost ?? 0));
       setShowShipping(true);
     } else {
       printComanda(order);
@@ -73,12 +78,14 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpda
   };
 
   const handleShippingSubmit = async () => {
-    const cost = parseFloat(shippingCost);
-    if (cost > 0) {
-      try { await updateOrderDeliveryCost(order._id!, cost); } catch {}
-      printComanda(order, cost);
-    } else {
-      printComanda(order);
+    const cost = Number(shippingCost);
+    if (!Number.isFinite(cost) || cost < 0 || !order._id) return;
+    try {
+      const saved = await updateOrderDeliveryCost(order._id, cost);
+      printComanda(saved);
+    } catch (err) {
+      setShippingError(errorMessage(err, 'No se pudo guardar el envío'));
+      return;
     }
     setShowShipping(false);
     setShippingCost('');
@@ -91,7 +98,7 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpda
         <span className="flex items-center gap-2">
           <span className="flex items-center gap-1"><Calendar size={14} /> {order.createdAt ? new Date(order.createdAt).toLocaleDateString('es-AR') + ' ' + new Date(order.createdAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
           {isToday && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D9383A] text-white">HOY</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand text-black">HOY</span>
           )}
         </span>
         <span className="flex items-center gap-1"><User size={14} /> {order.customer.name}</span>
@@ -114,11 +121,12 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpda
               <p className="text-sm text-[#212121] font-bold">
                 {item.quantity}x {item.title}
               </p>
+              <OrderIngredients options={item.ingredientes} />
               {item.additionals && item.additionals.length > 0 && (
                 <div className="ml-2 mt-0.5">
                   {item.additionals.map((a, j) => (
                     <p key={j} className="text-sm text-[#757575] font-medium">
-                      &#8627; {a.name} <span className="text-[10px] text-[#D9383A]">- {formatCurrency(a.price)}</span>
+                      &#8627; {a.name} <span className="text-[10px] text-brand-ink">- {formatCurrency(a.price)}</span>
                     </p>
                   ))}
                 </div>
@@ -159,7 +167,7 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpda
               value={order.status}
               onChange={(e) => handleStatusChange(e.target.value)}
               disabled={isUpdating}
-              className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#D9383A] bg-white disabled:opacity-50 disabled:cursor-wait"
+              className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-sm focus:outline-none focus:border-brand bg-white disabled:opacity-50 disabled:cursor-wait"
             >
               {isUpdating && <option value="">Actualizando...</option>}
               {ALL_STATUSES.map((s) => (
@@ -191,14 +199,15 @@ export const OrderCard = memo(function OrderCard({ order, onStatusChange, isUpda
             <div className="bg-white rounded-lg p-6 max-w-sm mx-4 shadow-xl">
               <p className="text-lg font-bold mb-2 text-[#212121]">Costo de envio</p>
               <p className="text-sm text-[#757575] mb-4">Ingresa el costo de envio para {order.customer.name}</p>
+              {shippingError && <p role="alert" className="text-sm text-red-700">{shippingError}</p>}
               <input type="number" value={shippingCost} onChange={(e) => setShippingCost(e.target.value)}
                 placeholder="0" min={0} step="0.01" autoFocus
-                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-lg focus:outline-none focus:border-[#D9383A] mb-4" />
+                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-lg focus:outline-none focus:border-brand mb-4" />
               <div className="flex gap-2">
                 <button onClick={() => { setShowShipping(false); setShippingCost(''); }}
                   className="flex-1 px-4 py-2 bg-gray-300 text-[#212121] rounded-lg font-semibold hover:bg-gray-400">Cancelar</button>
                 <button onClick={handleShippingSubmit}
-                  className="flex-1 px-4 py-2 bg-[#D9383A] text-white rounded-lg font-semibold hover:bg-[#b52d2f]">Imprimir</button>
+                  className="flex-1 px-4 py-2 bg-brand text-black rounded-lg font-semibold hover:bg-brand-hover">Imprimir</button>
               </div>
             </div>
           </div>

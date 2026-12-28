@@ -4,23 +4,27 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LayoutDashboard, ChefHat, ShoppingCart, Utensils } from 'lucide-react';
 import { fetchAnalyticsStats } from '@/services/admin.service';
+import { useAuthStore } from '@/stores/auth.store';
+import type { AnalyticsSummary } from '@/types';
 import { formatCurrency } from '@/utils/format';
 
 const shortcuts = [
   { href: '/admin/cocina', label: 'Cocina', Icon: ChefHat, color: 'text-orange-600' },
-  { href: '/admin/pos', label: 'POS', Icon: ShoppingCart, color: 'text-[#D9383A]' },
+  { href: '/admin/pos', label: 'POS', Icon: ShoppingCart, color: 'text-brand-ink' },
   { href: '/admin/productos', label: 'Menu', Icon: Utensils, color: 'text-green-600' },
 ];
 
 export default function AdminDashboardPage() {
-  const [metrics, setMetrics] = useState<any>(null);
+  const [metrics, setMetrics] = useState<AnalyticsSummary | null>(null);
 
+  const owner = useAuthStore((state) => state.user?.role === 'owner');
   useEffect(() => {
+    if (!owner) return;
     const load = () => fetchAnalyticsStats('today').then(setMetrics).catch(() => {});
     load();
     window.addEventListener('focus', load);
     return () => window.removeEventListener('focus', load);
-  }, []);
+  }, [owner]);
 
   return (
     <div className="cart-bg min-h-screen p-4">
@@ -39,13 +43,13 @@ export default function AdminDashboardPage() {
           ))}
         </div>
 
-        {metrics && (
+        {owner && metrics && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             {[
-              { label: 'Ventas Totales', value: formatCurrency(metrics.totalSales), color: 'text-[#D9383A]' },
+              { label: 'Ventas Totales', value: formatCurrency(metrics.totalSales), color: 'text-brand-ink' },
               { label: 'Pedidos Entregados', value: metrics.completedOrders, color: 'text-blue-600' },
               { label: 'Ticket Promedio', value: formatCurrency(metrics.avgTicket ?? 0), color: 'text-green-600' },
-            ].map(({ label, value, color }) => (
+            ].map(({ label, value }) => (
               <div key={label} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-5">
                 <p className="text-xs sm:text-sm font-medium text-[#757575] mb-1">{label}</p>
                 <p className="text-xl sm:text-2xl font-bold text-[#212121]">{value}</p>

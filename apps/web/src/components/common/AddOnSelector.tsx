@@ -1,3 +1,4 @@
+import { addonName } from '@/utils/addons';
 import { cn } from '@/utils/cn';
 import { SelectedAddOn, IAddOn } from '@/types';
 
@@ -27,11 +28,11 @@ export function AddOnSelector({
             className={cn(
               'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all duration-200',
               isSelected
-                ? 'border-[#D9383A] bg-[#D9383A] text-white'
-                : 'border-[#e0e0e0] bg-white text-[#757575] hover:border-[#D9383A]'
+                ? 'border-brand bg-brand text-black'
+                : 'border-[#e0e0e0] bg-white text-[#757575] hover:border-brand'
             )}
           >
-            {addon.name || (addon as any).title}
+            {addonName(addon)}
           </button>
         );
       })}

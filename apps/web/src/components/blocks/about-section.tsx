@@ -1,17 +1,9 @@
 import { MapPin, Phone, Clock } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import {
-  ADDRESS,
-  PHONE,
-  WHATSAPP_URL,
-  GOOGLE_MAPS_EMBED,
-  GOOGLE_MAPS_URL,
-  SCHEDULE,
-  FOUNDATION_YEAR,
-  FOUNDER,
-} from '@/utils/constants';
+import type { DaySchedule } from '@/types';
+import { BUSINESS_ADDRESS, BUSINESS_MAP_LINK, BUSINESS_MAP_EMBED, BUSINESS_PHONE, BUSINESS_PHONE_LINK } from '@/utils/constants';
 
-export function AboutSection({ className = '' }: { className?: string }) {
+export function AboutSection({ className = '', schedule = [] }: { className?: string; schedule?: DaySchedule[] }) {
   return (
     <section
       className={cn(
@@ -21,88 +13,75 @@ export function AboutSection({ className = '' }: { className?: string }) {
     >
       <div className="flex gap-12 max-md:flex-col max-md:gap-8">
         <div className="flex-[2]">
-          <h2 className="mb-6 font-['Montserrat'] text-[2.5rem] font-extrabold text-[#2d3748] max-md:text-center max-md:text-[1.6rem] max-md:leading-tight">
-           BIENVENIDOS A CHEEPERS THE BURGUER HOUSE, LA MEJOR CALIDAD AL MEJOR PRECIO
+          <h2 className="mb-6 font-[var(--font-montserrat)] text-[2.5rem] font-extrabold text-[#2d3748] max-md:text-center max-md:text-[1.6rem] max-md:leading-tight">
+            BIENVENIDOS A LA25 · SABOR CASERO
           </h2>
-          
           <div className="mb-8 space-y-4">
-            <p className="font-['Open_Sans'] text-[1.1em] leading-relaxed text-[#4a5568] max-md:text-left max-md:text-[1.05em]">
-              Fundado en {FOUNDATION_YEAR} por {FOUNDER}, Cheepers nació con una idea clara:
-              ofrecer comida rápida rica, accesible y sin vueltas.
-            </p>
-
-            <p className="font-['Open_Sans'] text-[1.1em] leading-relaxed text-[#4a5568] max-md:text-left max-md:text-[1.05em]">
-              Actualmente contamos con una sucursal en Resistencia, Chaco, y aunque el camino no
-              siempre fue fácil, seguimos avanzando con determinación. Este año apostamos fuerte
-              por nuestro crecimiento, y por eso lanzamos esta nueva página web: como parte de
-              una estrategia renovada que nos permita dar finalmente el salto que tanto deseamos.
-              Nuestra filosofía es simple: alta calidad a precios bajos. Creemos firmemente que
-              disfrutar de una buena hamburguesa no debería ser un lujo.
+            <p className="font-[var(--font-open-sans)] text-[1.1em] leading-relaxed text-[#4a5568] max-md:text-left max-md:text-[1.05em]">
+              Sandubas, hamburguesas, papas fritas, sándwiches de milanesa, cajas, empanadas y pizzas.
             </p>
           </div>
-
-          <h3 className="mb-4 font-['Montserrat'] text-[1.8rem] font-bold text-[#e53e3e] max-md:text-center">
-            ¿Y el nombre Cheepers?
+          <h3 className="mb-4 font-[var(--font-montserrat)] text-[1.8rem] font-bold text-brand-ink max-md:text-center">
+            Delivery y take away
           </h3>
-
-          <p className="font-['Open_Sans'] text-[1.1em] leading-relaxed text-[#4a5568] max-md:text-left max-md:text-[1.05em]">
-          Es una de las preguntas que más nos hacen. La verdad es que no tiene una historia compleja, pero sí mucha personalidad. Surge de una mezcla casual de palabras: "cheep", una variación de chips (papas fritas en inglés), terminó evolucionando hasta convertirse en Cheepers. Nos gustó cómo sonaba... y se quedó.
+          <p className="font-[var(--font-open-sans)] text-[1.1em] leading-relaxed text-[#4a5568] max-md:text-left max-md:text-[1.05em]">
+            Elegí tus favoritos de la carta para pedir a domicilio o retirar en el local.
           </p>
         </div>
 
         <div className="flex-1">
           <div className="rounded-2xl bg-white p-8 shadow-[0_10px_30px_rgba(0,0,0,0.1)]">
-            <h3 className="mb-6 text-center font-['Montserrat'] text-[1.8rem] font-bold text-[#2d3748]">
+            <h3 className="mb-6 text-center font-[var(--font-montserrat)] text-[1.8rem] font-bold text-[#2d3748]">
               Contáctanos
             </h3>
 
             <div className="mb-6 space-y-5">
               <div className="flex items-start gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDFDF5] text-[#e53e3e] shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDFDF5] text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
                   <Phone size={20} />
                 </span>
                 <div>
-                  <p className="font-['Open_Sans'] text-sm text-[#4a5568]">
+                  <p className="font-[var(--font-open-sans)] text-sm text-[#4a5568]">
                     Consultas y pedidos{' '}
-                    <a href={`tel:${PHONE.replace(/\s/g, '')}`} className="font-semibold text-[#c53030]">
-                      {PHONE}
+                    <a href={BUSINESS_PHONE_LINK} className="font-semibold text-brand-ink">
+                      {BUSINESS_PHONE}
                     </a>
                   </p>
-                  <a
-                    href={WHATSAPP_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-['Open_Sans'] text-sm font-semibold text-[#c53030] hover:underline"
-                  >
-                    Enviar WhatsApp (Pedidos)
-                  </a>
                 </div>
               </div>
 
               <div className="flex items-start gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDFDF5] text-[#e53e3e] shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDFDF5] text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
                   <Clock size={20} />
                 </span>
                 <div>
-                  <p className="mb-1 font-['Open_Sans'] text-sm font-semibold text-[#4a5568]">
+                  <p className="mb-1 font-[var(--font-open-sans)] text-sm font-semibold text-[#4a5568]">
                     Horario de Atención:
                   </p>
-                  <p className="font-['Open_Sans'] text-sm text-[#4a5568]">{SCHEDULE}</p>
+                  <ul className="font-[var(--font-open-sans)] text-sm text-[#4a5568]">
+                    {schedule.map(({ day, isStoreOpen, ranges }) => (
+                      <li key={day}>
+                        {day}{' · '}{isStoreOpen && ranges.length
+                          ? ranges.map(({ open, close }) => open + ' a ' + close + (close < open ? ' del día siguiente' : '')).join(' / ')
+                          : 'Cerrado'}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
 
               <div className="flex items-start gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDFDF5] text-[#e53e3e] shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDFDF5] text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
                   <MapPin size={20} />
                 </span>
                 <div>
-                  <p className="font-['Open_Sans'] text-sm text-[#4a5568]">
-                    Ubicados en {ADDRESS}{' '}
+                  <p className="font-[var(--font-open-sans)] text-sm text-[#4a5568]">
+                    Ubicados en {BUSINESS_ADDRESS}{' '}
                     <a
-                      href={GOOGLE_MAPS_URL}
+                      href={BUSINESS_MAP_LINK}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#c53030] hover:underline"
+                      className="font-semibold text-brand-ink hover:underline"
                     >
                       (Ver en Mapa)
                     </a>
@@ -113,23 +92,23 @@ export function AboutSection({ className = '' }: { className?: string }) {
 
             <div className="mb-4 overflow-hidden rounded-xl">
               <iframe
-                src={GOOGLE_MAPS_EMBED}
+                src={BUSINESS_MAP_EMBED}
                 width="100%"
                 height="280"
                 style={{ border: 0 }}
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="Ubicación Cheepers"
+                title="Ubicación La25"
                 className="max-md:h-[200px]"
               />
             </div>
 
             <a
-              href={GOOGLE_MAPS_URL}
+              href={BUSINESS_MAP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full bg-[#c53030] px-6 py-4 font-['Montserrat'] text-base font-bold uppercase text-white transition-all duration-200 hover:-translate-y-[2px] hover:bg-[#a82828]"
+              className="flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 font-[var(--font-montserrat)] text-base font-bold uppercase text-black transition-all duration-200 hover:-translate-y-[2px] hover:bg-brand-hover"
             >
               Abrir en Maps
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -23,11 +23,11 @@ export function PaymentForm({ disabled = false }: PaymentFormProps) {
         {methods.map(({ value, label, description, Icon }) => (
           <label key={value}
             className={`flex items-center p-3 border-2 rounded-lg cursor-pointer transition ${
-              paymentMethod === value ? 'border-red-600 bg-red-50' : 'border-gray-200 hover:border-gray-300'
+              paymentMethod === value ? 'border-brand bg-brand-soft' : 'border-gray-200 hover:border-gray-300'
             } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
             <input type="radio" name="payment" value={value} checked={paymentMethod === value}
-              onChange={(e) => setPaymentMethod(e.target.value as any)}
-              className="mr-3 w-5 h-5 accent-red-600" disabled={disabled} />
+              onChange={() => setPaymentMethod(value)}
+              className="mr-3 w-5 h-5 accent-brand-ink" disabled={disabled} />
             <Icon size={20} className="mr-2 text-[#757575]" />
             <div>
               <p className="font-semibold text-[#212121]">{label}</p>

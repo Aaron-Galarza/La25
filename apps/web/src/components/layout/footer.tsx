@@ -1,9 +1,8 @@
 'use client';
 
-import React from 'react';
 import { usePathname } from 'next/navigation';
-import { Mail } from 'lucide-react';
-import { FacebookIcon, InstagramIcon, WhatsappIcon } from '@/components/ui/icons';
+import { MapPin, Phone } from 'lucide-react';
+import { BUSINESS_ADDRESS, BUSINESS_MAP_LINK, BUSINESS_PHONE, BUSINESS_PHONE_LINK } from '@/utils/constants';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -12,38 +11,30 @@ export default function Footer() {
     <footer className="bg-[#1a1a1a] text-gray-200 py-6 px-6 md:px-12">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center md:items-start gap-6 md:gap-4">
 
-        {/* Columna Izquierda: Redes Sociales */}
-        <div className="flex flex-col items-center md:items-start gap-2">
-          <h3 className="text-[#ff8c00] font-bold text-base">Redes Sociales</h3>
+        <div className="flex flex-col items-center gap-2 md:items-start">
+          <h3 className="text-base font-bold text-brand">Contacto</h3>
           <div className="flex gap-4 text-gray-100">
-            <a href="https://www.facebook.com/CheepersTBH" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff8c00] transition-colors" aria-label="Facebook">
-              <FacebookIcon size={20} />
+            <a href={BUSINESS_PHONE_LINK} className="transition-colors hover:text-brand" aria-label="Llamar a La25">
+              <Phone size={20} />
             </a>
-            <a href="https://www.instagram.com/cheeperstbh" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff8c00] transition-colors" aria-label="Instagram">
-              <InstagramIcon size={20} />
-            </a>
-            <a href="https://wa.me/543624063011" target="_blank" rel="noopener noreferrer" className="hover:text-[#ff8c00] transition-colors" aria-label="WhatsApp">
-              <WhatsappIcon size={20} />
+            <a href={BUSINESS_MAP_LINK} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-brand" aria-label="Ver ubicación en el mapa">
+              <MapPin size={20} />
             </a>
           </div>
-          <span className="text-sm font-medium tracking-wide">+54 3624063011</span>
+          <a href={BUSINESS_PHONE_LINK} className="text-sm font-medium tracking-wide hover:text-brand">{BUSINESS_PHONE}</a>
         </div>
 
         {/* Columna Central: Derechos Reservados */}
         <div className="flex flex-col items-center text-center gap-0.5 text-sm text-gray-400 md:mt-8">
           <p>Todos los derechos reservados.</p>
-          <p>© 2025 Cheepers TBH</p>
+          <p>La25 · Sabor casero</p>
         </div>
 
-        {/* Columna Derecha: Acerca de la Plataforma */}
-        <div className="flex flex-col items-center md:items-end gap-0.5 text-sm text-center md:text-right">
-          <h3 className="text-[#ff8c00] font-bold text-base">Acerca de la Plataforma</h3>
-          <p className="text-gray-300">Desarrollada por AFdevelopers:</p>
-          <p className="text-gray-300">Contacto:</p>
-          <p className="font-medium tracking-wide">+54 3624250501</p>
-          <a href="https://www.afdevelopers.com/" className="flex items-center gap-2 mt-1 hover:text-[#ff8c00] transition-colors">
-            <span>Toca acá y pedinos tu sistema</span>
-          </a>
+        <div className="flex max-w-sm flex-col items-center gap-0.5 text-center text-sm md:items-end md:text-right">
+          <h3 className="text-base font-bold text-brand">Dónde encontrarnos</h3>
+          <address className="not-italic text-gray-300">
+            <a href={BUSINESS_MAP_LINK} target="_blank" rel="noopener noreferrer" className="hover:text-brand">{BUSINESS_ADDRESS}</a>
+          </address>
         </div>
 
       </div>

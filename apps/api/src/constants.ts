@@ -26,16 +26,6 @@ export const WEEK_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday'
 export const WEEKDAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
 export type WeekdayName = (typeof WEEKDAY_NAMES)[number];
 
-export const DEFAULT_DAILY_SCHEDULE: Array<{ day: string; openTime: string; closeTime: string; isStoreOpen: boolean }> = [
-  { day: 'Lunes', openTime: '20:00', closeTime: '23:00', isStoreOpen: true },
-  { day: 'Martes', openTime: '20:00', closeTime: '23:00', isStoreOpen: true },
-  { day: 'Miércoles', openTime: '20:00', closeTime: '23:00', isStoreOpen: true },
-  { day: 'Jueves', openTime: '20:00', closeTime: '23:00', isStoreOpen: true },
-  { day: 'Viernes', openTime: '20:00', closeTime: '00:00', isStoreOpen: true },
-  { day: 'Sábado', openTime: '20:00', closeTime: '00:00', isStoreOpen: true },
-  { day: 'Domingo', openTime: '20:00', closeTime: '23:00', isStoreOpen: true },
-];
-
 // --- Defaults de entorno ---
 export const DEFAULT_PORT = 4000;
 export const DEFAULT_CLIENT_URL = 'http://localhost:3000';
@@ -47,8 +37,28 @@ export const ALLOWED_ORIGINS = (() => {
     .filter(Boolean);
   return [
     DEFAULT_CLIENT_URL,
-    'https://cheepers-tbh.vercel.app',
-    'https://cheepersapp.vercel.app',
     ...envOrigins,
   ];
 })();
+
+// Galería de La25
+export const GALLERY_FOLDER = 'la25_admin_gallery';
+export const GALLERY_MAX_UPLOAD_MB = Number(process.env.GALLERY_MAX_SIZE_MB || 5);
+export const GALLERY_MIN_DIMENSION = Number(process.env.GALLERY_MIN_DIMENSION || 600);
+export const GALLERY_MAX_DIMENSION = Number(process.env.GALLERY_MAX_DIMENSION || 4000);
+export const GALLERY_DELIVERY_FORMAT = 'webp';
+export const GALLERY_PRODUCT_MAX_WIDTH = 1600;
+export const GALLERY_BANNER_MAX_WIDTH = 1920;
+export const GALLERY_PRODUCT_ASPECT_RATIO = { width: 6, height: 5 } as const;
+export const GALLERY_PAD_BACKGROUND = 'white';
+export const GALLERY_PAGE_SIZE = 12;
+export const GALLERY_MAX_PAGE_SIZE = 48;
+
+export const OPTION_GROUP_TYPES = ['unico', 'multiple'] as const;
+export type OptionGroupType = (typeof OPTION_GROUP_TYPES)[number];
+export const PRODUCT_TYPES = ['simple', 'configurable'] as const;
+export type ProductType = (typeof PRODUCT_TYPES)[number];
+
+export const HALF_PIZZA_PRICING = ['mas-cara', 'promedio'] as const;
+export type HalfPizzaPricing = (typeof HALF_PIZZA_PRICING)[number];
+export const HALF_PIZZA_STEPS = ['mitad-1', 'mitad-2'] as const;

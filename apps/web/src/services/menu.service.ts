@@ -1,7 +1,7 @@
 import apiClient from './api';
 import { Product, Category, Addon, StoreConfig, Banner } from '@/types';
 
-const cache = new Map<string, { data: any; ts: number }>();
+const cache = new Map<string, { data: unknown; ts: number }>();
 const TTL_SHORT = 30_000;
 const TTL_LONG = 120_000;
 
@@ -17,6 +17,9 @@ function cached<T>(key: string, ttl: number, fn: () => Promise<T>): Promise<T> {
 }
 
 export const menuService = {
+  getProductDetail: (id: string): Promise<Product> =>
+    apiClient.get('/products/' + encodeURIComponent(id)).then((r) => r.data.data),
+
   getProducts: (): Promise<Product[]> =>
     cached('products', TTL_SHORT, () =>
       apiClient.get('/products').then((r) => r.data.data || [])
@@ -33,9 +36,7 @@ export const menuService = {
     ),
 
   getStoreStatus: (): Promise<StoreConfig> =>
-    cached('store-status', TTL_LONG, () =>
-      apiClient.get('/config/status').then((r) => r.data.data)
-    ),
+    apiClient.get('/config/status').then((r) => r.data.data),
 
   getBanners: (): Promise<Banner[]> =>
     cached('banners', TTL_SHORT, () =>

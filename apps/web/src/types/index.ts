@@ -1,3 +1,39 @@
+export type ProductType = 'simple' | 'configurable';
+export type HalfPizzaPricing = 'mas-cara' | 'promedio';
+export interface PizzaMitades {
+  sabores: string[];
+  regla?: HalfPizzaPricing;
+}
+
+export interface OpcionConfigurable {
+  ingredienteId: string;
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+  permiteCantidad: boolean;
+  cantidadMaxima: number;
+  orden: number;
+}
+
+export interface GrupoConfigurable {
+  grupoId: string;
+  nombre: string;
+  descripcion?: string;
+  tipo: 'unico' | 'multiple';
+  obligatorio: boolean;
+  minimo: number;
+  maximo: number;
+  orden: number;
+  ingredientes: OpcionConfigurable[];
+}
+
+export interface ConfiguracionProducto {
+  productoId: string;
+  tipoProducto: string;
+  grupos: GrupoConfigurable[];
+  reglaMitades?: HalfPizzaPricing;
+}
+
 export interface Product {
   _id: string;
   name: string;
@@ -14,9 +50,14 @@ export interface Product {
   tags?: string[];
   controlStock?: boolean;
   stock?: number;
+  tipoProducto?: ProductType;
+  pizzaMitades?: PizzaMitades;
+  gruposOpciones?: { grupo: string | { _id: string }; orden: number; obligatorio?: boolean | null; minimo?: number | null; maximo?: number | null; ingredientes?: string[] }[];
+  configuracion?: ConfiguracionProducto;
 }
 
 export interface Category {
+  active?: boolean;
   _id?: string;
   name: string;
   isActive?: boolean;
@@ -25,7 +66,10 @@ export interface Category {
 }
 
 export interface IAddOn {
+  active?: boolean;
   _id: string;
+  title?: string;
+  categories?: string[];
   name: string;
   description?: string;
   price: number;
@@ -44,7 +88,23 @@ export interface SelectedAddOn {
   quantity: number;
 }
 
+export interface OpcionElegida {
+  grupoId: string;
+  grupoNombre: string;
+  ingredienteId: string;
+  ingredienteNombre: string;
+  precio: number;
+  cantidad: number;
+}
+
+export interface OpcionElegidaInput {
+  grupoId: string;
+  ingredienteId: string;
+  cantidad?: number;
+}
+
 export interface CartItem extends Product {
+  ingredientes?: OpcionElegida[];
   quantity: number;
   addOns: SelectedAddOn[];
   cartItemId: string;
@@ -69,6 +129,7 @@ export interface Banner {
   image: string;
   imageUrl?: string;
   ctaText?: string;
+  imageFit?: 'cover' | 'contain';
   ctaLink?: string;
   order: number;
   active: boolean;
@@ -89,6 +150,7 @@ export interface OrderItem {
   price: number;
   quantity: number;
   additionals?: OrderAddon[];
+  ingredientes?: OpcionElegida[];
 }
 
 export interface Order {
@@ -110,14 +172,14 @@ export interface Order {
 }
 
 export interface GalleryImage {
-  _id?: string;
-  title: string;
-  imageUrl: string;
-  publicId: string;
-  order: number;
-  active: boolean;
-  createdAt?: Date;
-  updatedAt?: Date;
+  id: string;
+  name: string;
+  url: string;
+  format?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+  createdAt?: string;
 }
 
 export interface StoreConfig {
@@ -131,11 +193,77 @@ export interface StoreConfig {
   banner?: string;
   dailySchedule?: DaySchedule[];
   pricePerKm?: number;
+  todayRanges?: DayRange[];
+  activeRange?: DayRange | null;
+  startedPreviousDay?: boolean;
+}
+
+export interface DayRange {
+  open: string;
+  close: string;
 }
 
 export interface DaySchedule {
   day: string;
-  openTime: string;
-  closeTime: string;
+  ranges: DayRange[];
   isStoreOpen: boolean;
+}
+
+export interface Ingredient {
+  _id: string;
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+  disponible: boolean;
+  activo: boolean;
+  orden: number;
+}
+
+export interface OptionGroup {
+  _id: string;
+  nombre: string;
+  descripcion?: string;
+  tipo: 'unico' | 'multiple';
+  obligatorio: boolean;
+  minimo: number;
+  maximo: number;
+  activo: boolean;
+  ingredientes: {
+    ingrediente: Ingredient | string | null;
+    activo?: boolean;
+    permiteCantidad: boolean;
+    cantidadMaxima: number;
+    precioEspecial?: number | null;
+  }[];
+}
+
+export interface AnalyticsSummary {
+  completedOrders: number;
+  totalSales: number;
+  totalCash: number;
+  totalTransfer: number;
+  avgTicket: number;
+  topProduct: { title: string; qty: number } | null;
+}
+
+export interface GalleryPage {
+  images: GalleryImage[];
+  nextCursor: string | null;
+}
+
+export type PaymentMethod = Order['paymentMethod'];
+
+export interface CreateOrderInput {
+  customer: Order['customer'];
+  items: {
+    productId: string;
+    quantity: number;
+    ingredientes?: OpcionElegidaInput[];
+    additionals: { addonId: string; quantity: number }[];
+  }[];
+  deliveryType: Order['deliveryType'];
+  paymentMethod: PaymentMethod;
+  couponCode?: string | null;
+  deliveryAddress?: string | null;
+  deliveryCost?: number;
 }

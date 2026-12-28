@@ -10,7 +10,7 @@ const LABELS: Record<string, string> = {
   '': 'Todos', pending: 'Pendientes', preparing: 'En preparacion', ready: 'Listos', delivered: 'Entregados', cancelled: 'Cancelados',
 };
 
-const RANGES = ['today', 'yesterday', 'week', 'month', 'custom', 'all'];
+const RANGES = ['today', 'yesterday', 'week', 'month', 'custom', 'all'] as const;
 const RANGE_LABELS: Record<string, string> = {
   today: 'Hoy', yesterday: 'Ayer', week: 'Semana', month: 'Mes', custom: 'Personalizado', all: 'Todas',
 };
@@ -31,7 +31,7 @@ export default function PedidosPage() {
           {STATUSES.map((s) => (
             <button key={s || 'all'} onClick={() => setStatus(s)}
               className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${
-                status === s ? 'bg-[#D9383A] text-white' : 'bg-white border border-gray-300 text-[#757575] hover:bg-gray-50'}`}>
+                status === s ? 'bg-brand text-black' : 'bg-white border border-gray-300 text-[#757575] hover:bg-gray-50'}`}>
               {LABELS[s]}
             </button>
           ))}
@@ -40,7 +40,7 @@ export default function PedidosPage() {
           {RANGES.map((r) => (
             <button key={r} onClick={() => setRange(r)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                range === r ? 'bg-[#D9383A] text-white' : 'bg-white border border-gray-300 text-[#757575] hover:bg-gray-50'}`}>
+                range === r ? 'bg-brand text-black' : 'bg-white border border-gray-300 text-[#757575] hover:bg-gray-50'}`}>
               {RANGE_LABELS[r]}
             </button>
           ))}

@@ -16,20 +16,21 @@ interface ProductCardProps {
 export const ProductCard = memo(function ProductCard({ product, onAddClick, isAdded, priority }: ProductCardProps) {
   const title = product.title || product.name;
   const img = product.image || product.imageUrl;
+  const pricePending = Boolean(product.pizzaMitades && !product.pizzaMitades.regla);
   const isOutOfStock = product.controlStock === true && (product.stock ?? 0) <= 0;
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-md transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative aspect-[6/5] w-full overflow-hidden bg-gradient-to-b from-[#3a2a1a] to-[#1a1008] sm:aspect-auto sm:h-48 md:h-52 lg:h-56">
+      <div className="relative aspect-[6/5] w-full overflow-hidden bg-gradient-to-b from-[#292929] to-[#080808] sm:aspect-auto sm:h-48 md:h-52 lg:h-56">
         {img ? (
-          <Image src={img} alt={title} fill priority={priority} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw" className={`object-cover transition-transform duration-300 group-hover:scale-105 ${isOutOfStock ? 'grayscale opacity-50' : ''}`} />
+          <Image src={img} alt={title} unoptimized={!img.startsWith('https://res.cloudinary.com/') && !img.startsWith('/')} fill priority={priority} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw" className={`object-cover transition-transform duration-300 group-hover:scale-105 ${isOutOfStock ? 'grayscale opacity-50' : ''}`} />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-[#757575]">
+          <div className="flex h-full w-full items-center justify-center text-brand">
             <ShoppingCart size={32} className="sm:size-[40px] md:size-[48px]" />
           </div>
         )}
         {product.promotionalLabel && (
-          <span className="absolute top-2 left-2 rounded-full bg-[#F9A825] px-2 py-0.5 text-[10px] font-bold text-white shadow sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-xs">
+          <span className="absolute top-2 left-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-black shadow sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-xs">
             {product.promotionalLabel}
           </span>
         )}
@@ -47,23 +48,23 @@ export const ProductCard = memo(function ProductCard({ product, onAddClick, isAd
         )}
 
         <div className="mt-auto flex items-center justify-between gap-2">
-          <span className="font-extrabold text-[#D9383A] font-[var(--font-montserrat)] text-sm sm:text-base md:text-lg">
-            {formatCurrency(product.price)}
+          <span className="font-extrabold text-brand-ink font-[var(--font-montserrat)] text-sm sm:text-base md:text-lg">
+            {pricePending ? 'Precio por confirmar' : product.pizzaMitades ? 'Según los sabores' : formatCurrency(product.price)}
           </span>
           <button
             onClick={onAddClick}
-            disabled={isOutOfStock}
-            aria-label={isOutOfStock ? 'Sin stock' : undefined}
-            className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-bold text-white transition-all duration-300 px-3 py-1.5 text-xs sm:text-sm ${
-              isOutOfStock
+            disabled={isOutOfStock || pricePending}
+            aria-label={pricePending ? 'Precio por confirmar' : isOutOfStock ? 'Sin stock' : undefined}
+            className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-bold text-black transition-all duration-300 px-3 py-1.5 text-xs sm:text-sm ${
+              isOutOfStock || pricePending
                 ? 'bg-gray-400 cursor-not-allowed'
                 : isAdded
                   ? 'bg-green-500 scale-95'
-                  : 'bg-[#D9383A] hover:bg-[#b52d2f] active:scale-95'
+                  : 'bg-brand hover:bg-brand-hover active:scale-95'
             }`}
           >
             {isOutOfStock ? <PackageX size={14} /> : isAdded ? <Check size={14} /> : null}
-            {isOutOfStock ? 'Sin stock' : isAdded ? 'Agregado' : 'Agregar'}
+            {pricePending ? 'No disponible' : isOutOfStock ? 'Sin stock' : isAdded ? 'Agregado' : product.tipoProducto === 'configurable' ? 'Personalizar' : 'Agregar'}
           </button>
         </div>
       </div>

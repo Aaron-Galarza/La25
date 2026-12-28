@@ -12,7 +12,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const token = useAuthStore((s) => s.token);
 
   useEffect(() => {
-    if (!token && pathname !== '/login') router.push('/login');
+    if (!useAuthStore.getState().token && pathname !== '/login') router.push('/login');
   }, [token, pathname, router]);
 
   useEffect(() => {

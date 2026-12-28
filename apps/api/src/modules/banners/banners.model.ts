@@ -4,6 +4,7 @@ export interface IBanner extends Document {
   title: string;
   description: string;
   image: string;
+  imageFit?: 'cover' | 'contain';
   order: number;
   active: boolean;
   ctaText?: string;
@@ -31,6 +32,7 @@ const BannerSchema = new Schema<IBanner>(
       type: String,
       trim: true,
     },
+    imageFit: { type: String, enum: ['cover', 'contain'], default: 'cover' },
     order: {
       type: Number,
       default: 0,
